@@ -58,17 +58,17 @@ function getSettings() {
 
 /**
  * 運営DBのスプレッドシートオブジェクトを返す。
- * 00_設定 の「運営DB_ID」(B2) で openById する。
+ * 00_設定 の「申し込み管理シートファイルID」で openById する。
  *
  * @returns {GoogleAppsScript.Spreadsheet.Spreadsheet} 運営DBスプレッドシート
  */
 function getDbSpreadsheet() {
   var settings = getSettings();
-  var dbId = settings['運営DB_ID'];
+  var dbId = settings['申し込み管理シートファイルID'];
   if (!dbId || String(dbId).trim() === '') {
     throw new Error(
-      '運営DB_ID が設定されていません。' +
-      '00_設定のB2セルに運営DB（申し込み管理シート）のスプレッドシートIDを入力してください。'
+      '申し込み管理シートファイルID が設定されていません。' +
+      '00_設定シートに申し込み管理シートのスプレッドシートIDを入力してください。'
     );
   }
   try {
@@ -558,7 +558,7 @@ function getParticipants() {
     throw new Error(
       '01_参加者一覧にデータがありません。' +
       '以下を確認してください:\n' +
-      '1) 00_設定のB1（会場名）とB2（運営DB_ID）が正しいか\n' +
+      '1) 00_設定の「会場名」と「申し込み管理シートファイルID」が正しいか\n' +
       '2) IMPORTRANGE の許可（「アクセスを許可」）を実行したか\n' +
       '3) 運営DBの名簿｜生徒に該当会場のデータがあるか'
     );
@@ -615,7 +615,7 @@ function getParticipants() {
 
 /**
  * テスト1: getSettings() の動作確認
- * 前提: 00_設定のB1(会場名)とB2(運営DB_ID)が入力済み
+ * 前提: 00_設定の「会場名」と「申し込み管理シートファイルID」が入力済み
  * 期待: 設定値が辞書としてログに表示される
  */
 function test_getSettings() {
@@ -623,12 +623,12 @@ function test_getSettings() {
   Logger.log('=== getSettings() 結果 ===');
   Logger.log(JSON.stringify(s, null, 2));
   Logger.log('会場名: ' + s['会場名']);
-  Logger.log('運営DB_ID: ' + s['運営DB_ID']);
+  Logger.log('申し込み管理シートファイルID: ' + s['申し込み管理シートファイルID']);
 }
 
 /**
  * テスト2: getDbData('採点ルールマスタ') の動作確認
- * 前提: 00_設定のB2(運営DB_ID)が正しい
+ * 前提: 00_設定の「申し込み管理シートファイルID」が正しい
  * 期待: 行数=50(ヘッダー1+データ49), ヘッダー先頭が 'ルールID'
  */
 function test_getDbData() {

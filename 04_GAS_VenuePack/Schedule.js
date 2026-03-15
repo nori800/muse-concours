@@ -10,14 +10,14 @@
  * - 差し込みフィールド: {{大会回数}}, {{会場名}}, {{コース数}}, {{開催日}}, {{ホール名}}
  *
  * テンプレート取得方法:
- * - 00_設定の「テンプレートフォルダID」からフォルダを開く
+ * - 00_設定の「03_審査テンプレートフォルダID」からフォルダを開く
  * - フォルダ内の「TEMPLATE_日程表」という名前のファイルを検索
  * - コードにIDを直書きしないため、運営者がGASを編集する必要がない
  *
  * ■ ミニテスト手順
  *   テスト用会場パック（群馬県）で以下を実行:
  *
- *   1) 00_設定の「テンプレートフォルダID」が設定されていることを確認
+ *   1) 00_設定の「03_審査テンプレートフォルダID」が設定されていることを確認
  *   2) 03_タイムテーブルにデータがあることを確認
  *   3) メニュー > ミューズ > ④ 日程表を生成
  *   4) 以下を検証:
@@ -50,7 +50,7 @@ function generateSchedule() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -62,7 +62,7 @@ function generateSchedule() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。\n\n' +
       '【フォルダIDの取得方法】\n' +
       'Google Driveで02_テンプレフォルダを開き、\n' +
@@ -147,7 +147,7 @@ function findTemplateFile_(folderId, templateName) {
     throw new Error(
       'テンプレートフォルダを開けませんでした。\n\n' +
       '【確認事項】\n' +
-      '1. 00_設定の「テンプレートフォルダID」が正しいか確認してください\n' +
+      '1. 00_設定の「03_審査テンプレートフォルダID」が正しいか確認してください\n' +
       '2. フォルダへのアクセス権限があるか確認してください\n\n' +
       '設定されているID: ' + folderId + '\n' +
       '詳細: ' + e.message

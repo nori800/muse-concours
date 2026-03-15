@@ -39,10 +39,10 @@ var ST_STYLE_ = {
  */
 function generateScoringTables() {
   var settings = getSettings();
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
   if (!templateFolderId) {
     throw new Error(
-      '00_設定に「テンプレートフォルダID」が設定されていません。\n' +
+      '00_設定に「03_審査テンプレートフォルダID」が設定されていません。\n' +
       'テンプレートフォルダのIDを設定してください。'
     );
   }

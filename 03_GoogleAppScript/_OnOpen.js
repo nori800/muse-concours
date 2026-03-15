@@ -3,8 +3,13 @@
  */
 
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu(CONFIG.MENU_NAME)
+  var ui = SpreadsheetApp.getUi();
+
+  ui.createMenu(CONFIG.MENU_NAME)
     .addItem(CONFIG.MENU_ITEM_LABEL, "exportFormItemsToSheet")
+    .addToUi();
+
+  ui.createMenu('ミューズ管理')
+    .addItem('全会場を一括セットアップ', 'setupAllVenues')
     .addToUi();
 }

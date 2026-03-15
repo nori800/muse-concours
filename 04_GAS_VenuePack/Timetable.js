@@ -97,7 +97,7 @@ function generateTimetableDraft() {
     throw new Error(
       '01_参加者一覧に参加者データがありません。\n' +
       '以下を確認してください:\n' +
-      '1) 00_設定のB2（会場名）とB3（運営DB_ID）が正しいか\n' +
+      '1) 00_設定の「会場名」と「申し込み管理シートファイルID」が正しいか\n' +
       '2) IMPORTRANGE の許可を実行したか\n' +
       '3) 運営DBの名簿｜生徒に該当会場のデータがあるか'
     );
@@ -617,9 +617,9 @@ function getPerformanceMinutes_(division, rawPerformanceTime) {
 function getKadaikyokuPerformanceMinutes_() {
   try {
     var settings = getSettings();
-    var dbId = settings['運営DB_ID'];
+    var dbId = settings['申し込み管理シートファイルID'];
     if (!dbId) {
-      Logger.log('課題曲マスタ: 運営DB_IDが未設定。フォールバック値を使用。');
+      Logger.log('課題曲マスタ: 申し込み管理シートファイルIDが未設定。フォールバック値を使用。');
       return CONFIG.DEFAULT_PERFORMANCE_MINUTES_KADAIKYOKU;
     }
 

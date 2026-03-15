@@ -292,7 +292,7 @@ function generateCertificateDocsInternal_() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -304,7 +304,7 @@ function generateCertificateDocsInternal_() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }
@@ -541,7 +541,7 @@ function generateVideoCertificateDocsInternal_() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -553,7 +553,7 @@ function generateVideoCertificateDocsInternal_() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }

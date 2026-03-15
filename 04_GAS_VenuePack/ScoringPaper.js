@@ -21,7 +21,7 @@
  * ■ ミニテスト手順
  *   テスト用会場パック（群馬県）で以下を実行:
  *
- *   1) 00_設定の「テンプレートフォルダID」が設定されていることを確認
+ *   1) 00_設定の「03_審査テンプレートフォルダID」が設定されていることを確認
  *   2) 02_審査員一覧に審査員名が入力されていることを確認
  *   3) 03_タイムテーブルにデータがあることを確認
  *   4) メニュー > ミューズ > 審査員用採点用紙を生成
@@ -54,7 +54,7 @@
 function generateScoringPaper() {
   var settings = getSettings();
   var venueName = settings['会場名'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -65,7 +65,7 @@ function generateScoringPaper() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }

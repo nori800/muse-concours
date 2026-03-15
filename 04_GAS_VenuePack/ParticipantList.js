@@ -11,7 +11,7 @@
  * - 差し込みフィールド: {{大会回数}}, {{会場名}}, {{参加部門}}, {{開催日}}, {{ホール名}}, {{住所}}
  *
  * テンプレート取得方法:
- * - 00_設定の「テンプレートフォルダID」からフォルダを開く
+ * - 00_設定の「03_審査テンプレートフォルダID」からフォルダを開く
  * - フォルダ内の「TEMPLATE_参加者受付名簿」「TEMPLATE_参加者名簿」を名前で検索
  *
  * 生成ファイル:
@@ -40,7 +40,7 @@ function generateParticipantDocuments() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -52,7 +52,7 @@ function generateParticipantDocuments() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }
@@ -130,7 +130,7 @@ function generateReceptionDocuments() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -142,7 +142,7 @@ function generateReceptionDocuments() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }
@@ -212,7 +212,7 @@ function generateDetailedDocuments() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -224,7 +224,7 @@ function generateDetailedDocuments() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }
@@ -669,7 +669,7 @@ function generateInstructorListInternal_() {
   var settings = getSettings();
   var venueName = settings['会場名'];
   var eventDate = settings['開催日'];
-  var templateFolderId = settings['テンプレートフォルダID'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
 
   if (!venueName) {
     throw new Error(
@@ -681,7 +681,7 @@ function generateInstructorListInternal_() {
   if (!templateFolderId) {
     throw new Error(
       'テンプレートフォルダIDが設定されていません。\n' +
-      '00_設定シートに「テンプレートフォルダID」行を追加し、\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
       '02_テンプレフォルダのフォルダIDを入力してください。'
     );
   }
