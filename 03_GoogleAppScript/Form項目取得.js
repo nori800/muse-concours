@@ -1,0 +1,161 @@
+/**
+ * Form項目を取得してシート「Form項目一覧」に出力する
+ * - スプレッドシートに紐づく（bound）Apps Scriptとして使う想定
+ * - フォームへの閲覧権限が必要
+ */
+
+const CONFIG = {
+  FORM_ID: "1ZjrbSXYVOCRar5AP1wRoOLcFDxnYjzZbsVCun65pfYI",
+  OUT_SHEET_NAME: "Form項目一覧",
+  MENU_NAME: "フォーム",
+  MENU_ITEM_LABEL: "Form項目一覧を更新",
+};
+
+function exportFormItemsToSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const form = FormApp.openById(CONFIG.FORM_ID);
+
+  let sheet = ss.getSheetByName(CONFIG.OUT_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(CONFIG.OUT_SHEET_NAME);
+
+  const headers = [
+    "No",
+    "itemId",
+    "type",
+    "title",
+    "required",
+    "helpText",
+    "choices_or_settings",
+  ];
+
+  sheet.clear();
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.setFrozenRows(1);
+
+  const items = form.getItems();
+  const rows = [];
+
+  items.forEach((item, idx) => {
+    const type = item.getType();
+    const title = safeCall(() => item.getTitle(), "");
+    const helpText = safeCall(() => item.getHelpText(), "");
+
+    let required = "";
+    let choicesOrSettings = "";
+
+    switch (type) {
+      case FormApp.ItemType.MULTIPLE_CHOICE: {
+        const it = item.asMultipleChoiceItem();
+        required = it.isRequired();
+        choicesOrSettings = it.getChoices().map(c => c.getValue()).join(" | ");
+        break;
+      }
+      case FormApp.ItemType.CHECKBOX: {
+        const it = item.asCheckboxItem();
+        required = it.isRequired();
+        choicesOrSettings = it.getChoices().map(c => c.getValue()).join(" | ");
+        break;
+      }
+      case FormApp.ItemType.LIST: {
+        const it = item.asListItem();
+        required = it.isRequired();
+        choicesOrSettings = it.getChoices().map(c => c.getValue()).join(" | ");
+        break;
+      }
+      case FormApp.ItemType.TEXT: {
+        const it = item.asTextItem();
+        required = it.isRequired();
+        choicesOrSettings = "short text";
+        break;
+      }
+      case FormApp.ItemType.PARAGRAPH_TEXT: {
+        const it = item.asParagraphTextItem();
+        required = it.isRequired();
+        choicesOrSettings = "long text";
+        break;
+      }
+      case FormApp.ItemType.SCALE: {
+        const it = item.asScaleItem();
+        required = it.isRequired();
+        choicesOrSettings = `${it.getLowerBound()}〜${it.getUpperBound()} / L:${it.getLeftLabel() || ""} / R:${it.getRightLabel() || ""}`;
+        break;
+      }
+      case FormApp.ItemType.DATE: {
+        const it = item.asDateItem();
+        required = it.isRequired();
+        choicesOrSettings = `includesYear=${it.includesYear()} / includesTime=${it.includesTime()}`;
+        break;
+      }
+      case FormApp.ItemType.TIME: {
+        const it = item.asTimeItem();
+        required = it.isRequired();
+        choicesOrSettings = "time";
+        break;
+      }
+      case FormApp.ItemType.DATETIME: {
+        const it = item.asDateTimeItem();
+        required = it.isRequired();
+        choicesOrSettings = "date & time";
+        break;
+      }
+      case FormApp.ItemType.DURATION: {
+        const it = item.asDurationItem();
+        required = it.isRequired();
+        choicesOrSettings = "duration";
+        break;
+      }
+      case FormApp.ItemType.GRID: {
+        const it = item.asGridItem();
+        required = it.isRequired();
+        const rows_ = it.getRows().join(" / ");
+        const cols_ = it.getColumns().join(" / ");
+        choicesOrSettings = `rows: ${rows_} | cols: ${cols_}`;
+        break;
+      }
+      case FormApp.ItemType.CHECKBOX_GRID: {
+        const it = item.asCheckboxGridItem();
+        required = it.isRequired();
+        const rows_ = it.getRows().join(" / ");
+        const cols_ = it.getColumns().join(" / ");
+        choicesOrSettings = `rows: ${rows_} | cols: ${cols_}`;
+        break;
+      }
+      case FormApp.ItemType.SECTION_HEADER: {
+        choicesOrSettings = "section header";
+        break;
+      }
+      case FormApp.ItemType.PAGE_BREAK: {
+        choicesOrSettings = "page break";
+        break;
+      }
+      case FormApp.ItemType.IMAGE: {
+        choicesOrSettings = "image";
+        break;
+      }
+      case FormApp.ItemType.VIDEO: {
+        choicesOrSettings = "video";
+        break;
+      }
+      default: {
+        choicesOrSettings = "unsupported or unknown";
+      }
+    }
+
+    rows.push([
+      idx + 1,
+      item.getId(),
+      String(type),
+      title,
+      required,
+      helpText,
+      choicesOrSettings,
+    ]);
+  });
+
+  if (rows.length > 0) {
+    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+    sheet.autoResizeColumns(1, headers.length);
+  }
+
+  SpreadsheetApp.getUi().alert(`完了：${rows.length}件を「${CONFIG.OUT_SHEET_NAME}」へ出力しました。`);
+}

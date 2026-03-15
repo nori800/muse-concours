@@ -1,0 +1,717 @@
+/**
+ * _OnOpen.js
+ * カスタムメニュー「ミューズ」定義 + 各機能のエントリポイント
+ *
+ * バインド先: TEMPLATE_会場パック（Google Sheets）
+ */
+
+/**
+ * スプレッドシートを開いた時に自動実行され、
+ * メニューバーに「会場審査」「動画審査」メニューを追加する。
+ */
+function onOpen() {
+  var ui = SpreadsheetApp.getUi();
+
+  // 会場審査メニュー（リアル開催用）
+  ui.createMenu('会場審査')
+    .addItem('タイムスケジュール下書き生成', 'runGenerateTimetableDraft')
+    .addItem('タイムテーブル時刻再計算', 'runRecalculateTimetable')
+    .addItem('日程表を生成', 'runGenerateSchedule')
+    .addSeparator()
+    .addItem('採点表を生成', 'runGenerateScoringTables')
+    .addItem('審査員用採点用紙を生成', 'runGenerateScoringPaper')
+    .addSeparator()
+    .addItem('参加者受付名簿を生成', 'runGenerateReceptionList')
+    .addItem('参加者名簿を生成', 'runGenerateDetailedList')
+    .addItem('指導者名簿を生成', 'runGenerateInstructorList')
+    .addItem('演奏曲目リストを生成', 'generateProgramList')
+    .addSeparator()
+    .addItem('表彰状データを更新', 'updateCertificateData')
+    .addItem('賞状を生成', 'generateCertificatePDF')
+    .addToUi();
+
+  // 動画審査メニュー
+  ui.createMenu('動画審査')
+    .addItem('採点用紙を生成', 'runGenerateVideoScoringPaper')
+    .addSeparator()
+    .addItem('賞状を生成', 'generateVideoCertificatePDF')
+    .addItem('指導者宛送付状を生成', 'runGenerateVideoInstructorCoverLetters')
+    .addToUi();
+}
+
+// ===========================================================================
+// タイムスケジュール関連
+// ===========================================================================
+
+/**
+ * タイムスケジュール下書き生成のエントリポイント。
+ *
+ * 既存の03_タイムテーブルを上書きするため確認ダイアログを表示する。
+ * 前提: 00_設定, 01_参加者一覧, 04_表示順マスタ が設定済み
+ */
+function runGenerateTimetableDraft() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      'タイムスケジュール下書きを生成します。\n' +
+      '03_タイムテーブルの既存データは全て上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('タイムスケジュール下書きを生成しています…');
+    var result = generateTimetableDraft();
+
+    // マッチしなかった参加者がいる場合は警告を表示
+    if (result && result.unmatchedParticipants && result.unmatchedParticipants.length > 0) {
+      var warningList = result.unmatchedParticipants.map(function(p) {
+        return '・' + p.receptionNo + ' ' + p.name + '\n  （' + p.division + '/' + p.category + '/' + p.course + '）';
+      }).join('\n');
+
+      ui.alert(
+        '⚠️ 警告: 一部の参加者が含まれていません',
+        '以下の参加者は04_表示順マスタに該当するコースがないため、\n' +
+        'タイムテーブルに含まれていません。\n\n' +
+        warningList + '\n\n' +
+        '━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+        '【原因と対処方法】\n' +
+        '━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+        '原因: 運営DBの「名簿｜生徒」シートの「コース名」と\n' +
+        '      04_表示順マスタの「コース」が一致していません。\n\n' +
+        '対処方法（いずれかを実施）:\n\n' +
+        '【方法A】04_表示順マスタにコースを追加\n' +
+        '  1. 04_表示順マスタを開く\n' +
+        '  2. 該当コースの行を追加\n' +
+        '  3. E列（表示順）に番号を設定\n\n' +
+        '【方法B】運営DBのコース名を修正\n' +
+        '  1. 運営DBの「名簿｜生徒」シートを開く\n' +
+        '  2. 該当参加者の「コース名」を\n' +
+        '     04_表示順マスタと同じ表記に修正\n\n' +
+        '修正後、再度「タイムスケジュール下書き生成」を実行してください。',
+        ui.ButtonSet.OK
+      );
+    }
+
+    // 成績発表時刻をフォーマット
+    var resultTimeMsg = '';
+    if (result && result.resultStartTime) {
+      var startTimeStr = formatTimeForDisplay_(result.resultStartTime);
+      var endTimeStr = formatTimeForDisplay_(result.resultEndTime);
+      resultTimeMsg = '\n成績発表: ' + startTimeStr + ' 〜 ' + endTimeStr;
+    }
+
+    var countMsg = result ? '（参加者 ' + result.participantCount + '名）' : '';
+    ui.alert(
+      '下書き生成完了',
+      'タイムスケジュール下書きを生成しました。\n' + countMsg + resultTimeMsg + '\n\n' +
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+      '【休憩の追加方法】\n' +
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+      '1. 休憩を入れたい行の L列（休憩）に\n' +
+      '   休憩時間（分）を入力してください\n' +
+      '   例: 15（15分休憩）\n\n' +
+      '2. 入力後、メニュー > ミューズ >\n' +
+      '   「タイムテーブル時刻再計算」を実行\n\n' +
+      '3. 自動で以下が行われます:\n' +
+      '   ・休憩時間を入力した行の下に休憩行を挿入\n' +
+      '   ・全行の開始・終了時間を再計算\n\n' +
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+      '※ K列（インターバル）は個別に変更可能です',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateTimetableDraft エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * タイムテーブル時刻再計算のエントリポイント。
+ *
+ * C列（開始時間）・D列（終了時間）のみを再計算する。
+ * 人間が行挿入や演奏時間の修正を行った後に実行する。
+ */
+function runRecalculateTimetable() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    showProgress('タイムテーブル時刻を再計算しています…');
+    recalculateTimetable();
+    ui.alert(
+      '再計算完了',
+      'タイムテーブルを更新しました。\n\n' +
+      '【実行された処理】\n' +
+      '・L列（休憩）に入力があった行の下に休憩行を挿入\n' +
+      '・最下部に成績発表行を追加\n' +
+      '・全行の開始時間・終了時間を再計算\n\n' +
+      '※ 再度休憩を追加する場合は、L列に時間を入力して\n' +
+      '   もう一度このボタンを押してください。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runRecalculateTimetable エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+// ===========================================================================
+// 参加者名簿関連
+// ===========================================================================
+
+/**
+ * 参加者受付名簿を部門別に生成するエントリポイント。
+ *
+ * TEMPLATE_参加者受付名簿 を部門ごとにコピーし、
+ * 差し込みフィールドを置換して参加者データを転記する。
+ * 前提: 00_設定, 01_参加者一覧, 03_タイムテーブル が設定済み
+ */
+function runGenerateReceptionList() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '参加者受付名簿を部門別に生成します。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('参加者受付名簿を生成しています…');
+    var result = generateReceptionDocuments();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      fileList += '・' + result.files[i].name + '\n';
+    }
+
+    ui.alert(
+      '完了',
+      '参加者受付名簿を ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList + '\n' +
+      '会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateReceptionList エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 参加者名簿を部門別に生成するエントリポイント。
+ *
+ * TEMPLATE_参加者名簿 を部門ごとにコピーし、
+ * 差し込みフィールドを置換して参加者データを転記する。
+ * 前提: 00_設定, 01_参加者一覧, 03_タイムテーブル が設定済み
+ */
+function runGenerateDetailedList() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '参加者名簿を部門別に生成します。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('参加者名簿を生成しています…');
+    var result = generateDetailedDocuments();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      fileList += '・' + result.files[i].name + '\n';
+    }
+
+    ui.alert(
+      '完了',
+      '参加者名簿を ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList + '\n' +
+      '会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateDetailedList エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 指導者名簿生成のエントリポイント。
+ */
+function runGenerateInstructorList() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '指導者名簿を生成します。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('指導者名簿を生成しています…');
+    var result = generateInstructorListInternal_();
+
+    ui.alert(
+      '完了',
+      '指導者名簿を生成しました。\n\n' +
+      '【生成ファイル】\n' +
+      '・' + result.fileName + '\n' +
+      '・指導者数: ' + result.instructorCount + '名\n\n' +
+      '会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateInstructorList エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+// ===========================================================================
+// フェーズ2以降で実装する機能のスタブ関数
+// ===========================================================================
+
+/** ③ 演奏曲目リストを生成する（自由曲の部のみ） */
+function generateProgramList() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    assertEnvironment();
+
+    var confirm = ui.alert(
+      '演奏曲目リスト生成',
+      '自由曲の演奏曲目リストを生成します。\n' +
+      '（課題曲は曲名固定のため生成されません）\n\n' +
+      '続行しますか？',
+      ui.ButtonSet.YES_NO
+    );
+    if (confirm !== ui.Button.YES) return;
+
+    showProgress('演奏曲目リストを生成しています…');
+    var result = generateProgramListInternal_();
+
+    var fileList = result.files.map(function(f) {
+      return '・' + f.name;
+    }).join('\n');
+
+    ui.alert(
+      '完了',
+      '演奏曲目リストを生成しました。\n\n' +
+      '生成ファイル:\n' + fileList + '\n\n' +
+      '会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('generateProgramList エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/** ④ 日程表を生成する */
+function runGenerateSchedule() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    assertEnvironment();
+    showProgress('日程表を生成しています…');
+    var result = generateSchedule();
+    ui.alert(
+      '完了',
+      '日程表を生成しました。\n\n' +
+      'ファイル名: ' + result.fileName + '\n' +
+      'URL: ' + result.fileUrl + '\n\n' +
+      '会場パックと同じフォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateSchedule エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 採点表ファイルを生成するエントリポイント。
+ *
+ * TEMPLATE_採点表をコース別にコピーし、3シート（点数入力/演奏順/順位順）をセットアップする。
+ * 前提: 00_設定, 03_タイムテーブル, 02_審査員一覧 が設定済み
+ */
+function runGenerateScoringTables() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '採点表ファイルをコース別に生成します。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('採点表ファイルを生成しています…');
+    var result = generateScoringTables();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      fileList += '・' + result.files[i].name + '\n';
+    }
+
+    var newSheetInfo = '';
+    if (result.newlyCreatedSheets && Object.keys(result.newlyCreatedSheets).length > 0) {
+      newSheetInfo = '\n【注意】以下のファイルでシートを新規作成しました:\n';
+      var fileNames = Object.keys(result.newlyCreatedSheets);
+      for (var j = 0; j < fileNames.length; j++) {
+        var fn = fileNames[j];
+        newSheetInfo += '・' + fn + ': ' + result.newlyCreatedSheets[fn].join(', ') + '\n';
+      }
+      newSheetInfo += '\n※ テンプレートに該当シートがなかったため新規作成しました。\n';
+    }
+
+    ui.alert(
+      '完了',
+      '採点表ファイルを ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList +
+      newSheetInfo +
+      '\n会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateScoringTables エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 審査員用採点用紙を生成するエントリポイント。
+ *
+ * TEMPLATE_審査員用採点用紙を審査員ごとにコピーし、
+ * 演奏順ごとにシートを作成して差し込みフィールドを置換する。
+ * 前提: 00_設定, 02_審査員一覧, 03_タイムテーブル が設定済み
+ */
+function runGenerateScoringPaper() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '審査員用採点用紙を審査員ごとに生成します。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('審査員用採点用紙を生成しています…');
+    var result = generateScoringPaper();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      fileList += '・' + result.files[i].name + '\n';
+    }
+
+    ui.alert(
+      '完了',
+      '審査員用採点用紙を ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList + '\n' +
+      '会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateScoringPaper エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 動画審査用採点用紙を生成するエントリポイント。
+ *
+ * TEMPLATE_審査員用採点用紙_動画審査用を審査員ごとにコピーし、
+ * 動画審査参加者ごとにシートを作成して差し込みフィールドを置換する。
+ * 前提: 00_設定, 01_参加者一覧, 02_審査員一覧 が設定済み
+ *
+ * 【既存の審査員用採点用紙との違い】
+ * - タイムテーブルではなく01_参加者一覧から参加者を取得
+ * - 動画審査の参加者のみを対象
+ * - {{動画受付番号}}の差し込みに対応
+ */
+function runGenerateVideoScoringPaper() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '動画審査用採点用紙を審査員ごとに生成します。\n\n' +
+      '【対象】01_参加者一覧の動画審査参加者\n' +
+      '【テンプレート】TEMPLATE_審査員用採点用紙_動画審査用\n\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('動画審査用採点用紙を生成しています…');
+    var result = generateVideoScoringPaper();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      fileList += '・' + result.files[i].name + '\n';
+    }
+
+    ui.alert(
+      '完了',
+      '動画審査用採点用紙を ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList + '\n' +
+      '会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateVideoScoringPaper エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 表彰状データを更新するエントリポイント。
+ *
+ * 05_採点ファイル一覧に記録された各採点ファイルの「順位順」シートから
+ * 受賞者データを取得し、06_表彰状データに集約転記する。
+ * 前提: 採点表を生成済み、各ファイルで賞の入力が完了していること
+ */
+function updateCertificateData() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '全採点ファイルから受賞者データを収集し、\n' +
+      '06_表彰状データに転記します。\n\n' +
+      '※ 全コースの賞入力が完了してから実行してください。\n' +
+      '※ 06_表彰状データの既存データは全て上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('表彰状データを更新しています…');
+    var result = collectScoringResults();
+
+    ui.alert(
+      '完了',
+      '表彰状データを更新しました。\n\n' +
+      '【集計結果】\n' +
+      '・処理ファイル数: ' + result.fileCount + '\n' +
+      '・受賞者数: ' + result.awardCount + '\n' +
+      (result.skippedFiles.length > 0
+        ? '\n【スキップされたファイル】\n' +
+          result.skippedFiles.join('\n') + '\n'
+        : '') +
+      '\n06_表彰状データシートを確認してください。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('updateCertificateData エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * ⑦ 賞状ファイル（Google Docs）を生成する
+ *
+ * 01_参加者一覧の全参加者について、TEMPLATE_表彰状をコピーして
+ * 差し込みフィールドを置換し、1ファイルに全参加者分の賞状を生成する。
+ */
+function generateCertificatePDF() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '賞状ファイル生成',
+      '01_参加者一覧の全参加者について、賞状ファイル（Google Docs）を生成します。\n\n' +
+      '【生成内容】\n' +
+      '・1ファイルに全参加者分の賞状を作成\n' +
+      '・差し込み項目: 氏名、参加部門、参加種別、コース、大会回数、開催日\n' +
+      '・賞名は空欄（当日入力用）\n\n' +
+      '※ 同名ファイルが存在する場合は上書きされます。\n\n' +
+      '続行しますか？',
+      ui.ButtonSet.YES_NO
+    );
+    if (confirm !== ui.Button.YES) return;
+
+    assertEnvironment();
+    showProgress('賞状ファイルを生成しています…');
+
+    var result = generateCertificateDocsInternal_();
+
+    ui.alert(
+      '完了',
+      '賞状ファイルを生成しました。\n\n' +
+      '【生成結果】\n' +
+      '・ファイル名: ' + result.fileName + '\n' +
+      '・参加者数: ' + result.participantCount + '名\n\n' +
+      '会場フォルダに保存されています。\n\n' +
+      '【次のステップ】\n' +
+      '1. 生成されたファイルを開く\n' +
+      '2. 印刷して当日使用\n' +
+      '3. 当日、賞が決定したら「賞名」を入力して再印刷',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('generateCertificatePDF エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 動画審査用賞状ファイル（Google Docs）を生成する
+ *
+ * 01_参加者一覧の動画審査参加者について、TEMPLATE_表彰状_動画審査用をコピーして
+ * 差し込みフィールドを置換し、1ファイルに全参加者分の賞状を生成する。
+ *
+ * 【通常の賞状生成との違い】
+ * - テンプレート: TEMPLATE_表彰状_動画審査用
+ * - 対象: 動画審査の参加者のみ
+ */
+function generateVideoCertificatePDF() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '動画審査用賞状ファイル生成',
+      '01_参加者一覧の動画審査参加者について、賞状ファイル（Google Docs）を生成します。\n\n' +
+      '【生成内容】\n' +
+      '・テンプレート: TEMPLATE_表彰状_動画審査用\n' +
+      '・対象: 動画審査の参加者のみ\n' +
+      '・1ファイルに全参加者分の賞状を作成\n' +
+      '・差し込み項目: 氏名、参加部門、参加種別、コース、大会回数、開催日\n' +
+      '・賞名は空欄（当日入力用）\n\n' +
+      '※ 同名ファイルが存在する場合は上書きされます。\n\n' +
+      '続行しますか？',
+      ui.ButtonSet.YES_NO
+    );
+    if (confirm !== ui.Button.YES) return;
+
+    assertEnvironment();
+    showProgress('動画審査用賞状ファイルを生成しています…');
+
+    var result = generateVideoCertificateDocsInternal_();
+
+    ui.alert(
+      '完了',
+      '動画審査用賞状ファイルを生成しました。\n\n' +
+      '【生成結果】\n' +
+      '・ファイル名: ' + result.fileName + '\n' +
+      '・参加者数: ' + result.participantCount + '名\n\n' +
+      '会場フォルダに保存されています。\n\n' +
+      '【次のステップ】\n' +
+      '1. 生成されたファイルを開く\n' +
+      '2. 印刷して当日使用\n' +
+      '3. 当日、賞が決定したら「賞名」を入力して再印刷',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('generateVideoCertificatePDF エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+// ===========================================================================
+// 動画審査指導者宛送付状
+// ===========================================================================
+
+/**
+ * 動画審査指導者宛送付状を生成するエントリポイント。
+ *
+ * TEMPLATE_動画審査指導者宛_送付状を指導者ごとにコピーし、
+ * 差し込みフィールドを置換して送付状を生成する。
+ * 前提: 00_設定, 08_生徒・指導者紐付け一覧 が設定済み
+ */
+function runGenerateVideoInstructorCoverLetters() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '動画審査指導者宛送付状を指導者ごとに生成します。\n\n' +
+      '【データ取得元】\n' +
+      '・08_生徒・指導者紐付け一覧\n\n' +
+      '【差し込み項目】\n' +
+      '・大会回数（運営DB > 大会マスタ）\n' +
+      '・審査回数（00_設定）\n' +
+      '・指導者名\n' +
+      '・受賞者一覧（生徒名、動画受付番号、賞名）\n\n' +
+      '※ 賞名は現時点で「賞名」固定です。後で手修正してください。\n' +
+      '※ 同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    showProgress('動画審査指導者宛送付状を生成しています…');
+    var result = generateVideoInstructorCoverLetters();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      var f = result.files[i];
+      fileList += '・' + f.name + '（' + f.studentCount + '名）\n';
+    }
+
+    ui.alert(
+      '完了',
+      '動画審査指導者宛送付状を ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList + '\n' +
+      '【生徒総数】' + result.totalStudents + '名\n\n' +
+      '会場パックと同じフォルダに保存されています。\n\n' +
+      '【注意】\n' +
+      '賞名は「賞名」固定で出力されています。\n' +
+      '各ファイルを開いて、正しい賞名に修正してください。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateVideoInstructorCoverLetters エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+// ===========================================================================
+// ヘルパー関数
+// ===========================================================================
+
+/**
+ * 時刻値を HH:MM 形式の文字列に変換する。
+ * Date オブジェクト、文字列、数値（Excel シリアル値）に対応。
+ *
+ * @param {*} value 時刻値
+ * @returns {string} HH:MM 形式の文字列
+ * @private
+ */
+function formatTimeForDisplay_(value) {
+  if (!value) return '';
+
+  // Date オブジェクトの場合
+  if (typeof value === 'object' && typeof value.getHours === 'function') {
+    var h = value.getHours();
+    var m = value.getMinutes();
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  // 文字列の場合（既に HH:MM 形式など）
+  var s = String(value).trim();
+  var match = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (match) {
+    return String(parseInt(match[1], 10)).padStart(2, '0') + ':' + match[2];
+  }
+
+  // 数値の場合（Excel シリアル値）
+  if (typeof value === 'number' && value < 1) {
+    var totalMinutes = Math.round(value * 24 * 60);
+    var hours = Math.floor(totalMinutes / 60) % 24;
+    var mins = totalMinutes % 60;
+    return String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0');
+  }
+
+  return String(value);
+}
