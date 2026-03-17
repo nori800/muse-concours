@@ -143,7 +143,7 @@ function generateProgramListInternal_() {
  * @private
  */
 function generateProgramFile_(templateFile, venueFolder, members, category, meta, headerMap) {
-  var fileName = meta.venueName + '_演奏曲目_自由曲_' + category;
+  var fileName = CONFIG.FILE_PREFIX.LIST + '_' + meta.venueName + '_演奏曲目_自由曲_' + category;
 
   deleteExistingFile_(venueFolder, fileName);
 

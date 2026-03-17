@@ -86,7 +86,7 @@ function generateScoringTables() {
       division + ' ' + course
     );
 
-    var fileName = division + '_' + category + '_' + course;
+    var fileName = CONFIG.FILE_PREFIX.SCORE + '_' + venueName + '_審査_' + division + '_' + category + '_' + course;
     deleteExistingFile_(venueFolder, fileName);
 
     var newFile = templateFile.makeCopy(fileName, venueFolder);
@@ -125,6 +125,102 @@ function generateScoringTables() {
   writeScoringFileList_(createdFiles);
 
   Logger.log('採点表ファイル生成完了: ' + createdFiles.length + '件');
+  return { files: createdFiles, newlyCreatedSheets: newlyCreatedSheets };
+}
+
+/**
+ * 動画審査用のコース別採点表ファイルを生成する。
+ *
+ * generateScoringTables() と同じ3シート構成（点数入力/演奏順/順位順）を生成する。
+ * データソースのみ異なる: タイムテーブルではなく 01_参加者一覧 の動画審査参加者を使用。
+ *
+ * @returns {{files: Array.<{name: string, url: string}>}} 生成されたファイル一覧
+ */
+function generateVideoScoringTables() {
+  var settings = getSettings();
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
+  if (!templateFolderId) {
+    throw new Error(
+      '00_設定に「03_審査テンプレートフォルダID」が設定されていません。\n' +
+      'テンプレートフォルダのIDを設定してください。'
+    );
+  }
+
+  var participants = getVideoParticipantsFromList_();
+  if (participants.length === 0) {
+    throw new Error(
+      '01_参加者一覧に動画審査の参加者データがありません。\n' +
+      '参加者データを確認してください。'
+    );
+  }
+
+  var normalizedParticipants = [];
+  for (var p = 0; p < participants.length; p++) {
+    var vp = participants[p];
+    normalizedParticipants.push({
+      order:       vp.videoReceptionNo || vp.receptionNo,
+      receptionNo: vp.receptionNo,
+      name:        vp.furigana || vp.name,
+      division:    vp.division,
+      category:    vp.category,
+      course:      vp.course,
+    });
+  }
+
+  var judgeNames = getJudgeNames();
+  var awardText = buildAwardText_();
+  var groups = groupParticipantsFromTimetable_(normalizedParticipants);
+
+  var templateFile = findTemplateFile_(templateFolderId, CONFIG.TEMPLATE_NAMES.SCORING_TABLE);
+  var venueName = settings['会場名'] || '未設定';
+  var venueFolder = getOrCreateVenueFolder_(venueName);
+
+  var createdFiles = [];
+  var newlyCreatedSheets = {};
+  var groupKeys = Object.keys(groups);
+
+  for (var gi = 0; gi < groupKeys.length; gi++) {
+    var group = groups[groupKeys[gi]];
+    var division = group.division;
+    var category = group.category;
+    var course   = group.course;
+    var members  = group.members;
+
+    showProgress(
+      '動画審査用採点表生成中… (' + (gi + 1) + '/' + groupKeys.length + ') ' +
+      division + ' ' + course
+    );
+
+    var fileName = CONFIG.FILE_PREFIX.SCORE + '_' + venueName + '_審査_動画_' + category + '_' + course;
+    deleteExistingFile_(venueFolder, fileName);
+
+    var newFile = templateFile.makeCopy(fileName, venueFolder);
+    var newSs = SpreadsheetApp.openById(newFile.getId());
+
+    var titleText = '動画審査 ' + category + ' ' + course;
+
+    var createdSheets = [];
+    setupScoreInputSheet_(newSs, titleText, members, judgeNames, createdSheets);
+    setupPerformanceOrderSheet_(newSs, titleText, members, judgeNames, awardText, createdSheets);
+    setupRankOrderSheet_(newSs, titleText, members, judgeNames, awardText, createdSheets);
+
+    if (createdSheets.length > 0) {
+      newlyCreatedSheets[fileName] = createdSheets;
+    }
+
+    createdFiles.push({
+      name:     fileName,
+      url:      newFile.getUrl(),
+      id:       newFile.getId(),
+      division: division,
+      category: category,
+      course:   course,
+    });
+  }
+
+  writeScoringFileList_(createdFiles);
+
+  Logger.log('動画審査用採点表ファイル生成完了: ' + createdFiles.length + '件');
   return { files: createdFiles, newlyCreatedSheets: newlyCreatedSheets };
 }
 

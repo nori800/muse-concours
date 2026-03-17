@@ -308,7 +308,7 @@ function generateDetailedDocuments() {
  * @private
  */
 function generateReceptionList_(templateFile, venueFolder, members, division, meta, headerMap) {
-  var fileName = meta.venueName + '_参加者受付名簿_' + division;
+  var fileName = CONFIG.FILE_PREFIX.LIST + '_' + meta.venueName + '_参加者受付名簿_' + division;
 
   deleteExistingFile_(venueFolder, fileName);
 
@@ -385,7 +385,7 @@ function generateReceptionList_(templateFile, venueFolder, members, division, me
  * @private
  */
 function generateDetailedList_(templateFile, venueFolder, members, division, meta, headerMap) {
-  var fileName = meta.venueName + '_参加者名簿_' + division;
+  var fileName = CONFIG.FILE_PREFIX.LIST + '_' + meta.venueName + '_参加者名簿_' + division;
 
   deleteExistingFile_(venueFolder, fileName);
 
@@ -708,7 +708,7 @@ function generateInstructorListInternal_() {
   var venueFolder = getOrCreateVenueFolder_(venueName);
 
   // ファイル名
-  var fileName = venueName + '_指導者名簿';
+  var fileName = CONFIG.FILE_PREFIX.LIST + '_' + venueName + '_指導者名簿';
 
   // 既存ファイルを削除
   deleteExistingFile_(venueFolder, fileName);
@@ -777,7 +777,7 @@ function getInstructorsFromSheet_() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.INSTRUCTORS + ' シートが見つかりません。\n' +
-      '会場パックに「07_指導者一覧」シートを追加してください。'
+      '運営管理シートに「07_指導者一覧」シートを追加してください。'
     );
   }
 

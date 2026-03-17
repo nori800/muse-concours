@@ -7,7 +7,7 @@
  * 手順書との対応: Step 17e / 第4章4-2
  *
  * ■ ミニテスト手順
- *   テスト用会場パック（群馬県）で以下を実行:
+ *   テスト用運営管理シート（群馬県）で以下を実行:
  *
  *   【下書き生成テスト】
  *   1) メニュー > ミューズ > タイムスケジュール下書き生成
@@ -683,7 +683,7 @@ function writeTimetableSheet_(rows) {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.TIMETABLE + ' シートが見つかりません。\n' +
-      'TEMPLATE_会場パックからコピーしたファイルを使用してください。'
+      'テンプレートからコピーした運営管理シートを使用してください。'
     );
   }
 
@@ -700,8 +700,6 @@ function writeTimetableSheet_(rows) {
   sheet.setFrozenRows(1);
   var headerRange = sheet.getRange(1, 1, 1, colCount);
   headerRange.setFontWeight('bold');
-  headerRange.setBackground('#4a86c8');
-  headerRange.setFontColor('#ffffff');
 
   if (rows.length > 0) {
     sheet.getRange(2, 1, rows.length, colCount).setValues(rows);

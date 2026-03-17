@@ -1,41 +1,43 @@
 /**
  * _OnOpen.js
- * カスタムメニュー「ミューズ」定義 + 各機能のエントリポイント
+ * カスタムメニュー定義 + 各機能のエントリポイント
  *
- * バインド先: TEMPLATE_会場パック（Google Sheets）
+ * バインド先: 運営管理シート（Google Sheets）
  */
 
 /**
  * スプレッドシートを開いた時に自動実行され、
  * メニューバーに「会場審査」「動画審査」メニューを追加する。
+ *
+ * メニュー項目は「カテゴリ｜操作名」の形式で整理し、
+ * カテゴリ間にセパレータを挿入している。
  */
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
 
-  // 会場審査メニュー（リアル開催用）
   ui.createMenu('会場審査')
-    .addItem('タイムスケジュール下書き生成', 'runGenerateTimetableDraft')
-    .addItem('タイムテーブル時刻再計算', 'runRecalculateTimetable')
-    .addItem('日程表を生成', 'runGenerateSchedule')
+    .addItem('日程｜タイムスケジュール下書き生成', 'runGenerateTimetableDraft')
+    .addItem('日程｜タイムテーブル時刻再計算',     'runRecalculateTimetable')
+    .addItem('日程｜日程表を生成',                 'runGenerateSchedule')
     .addSeparator()
-    .addItem('採点表を生成', 'runGenerateScoringTables')
-    .addItem('審査員用採点用紙を生成', 'runGenerateScoringPaper')
+    .addItem('名簿｜参加者受付名簿を生成', 'runGenerateReceptionList')
+    .addItem('名簿｜参加者名簿を生成',     'runGenerateDetailedList')
+    .addItem('名簿｜指導者名簿を生成',     'runGenerateInstructorList')
+    .addItem('名簿｜演奏曲目リストを生成', 'generateProgramList')
     .addSeparator()
-    .addItem('参加者受付名簿を生成', 'runGenerateReceptionList')
-    .addItem('参加者名簿を生成', 'runGenerateDetailedList')
-    .addItem('指導者名簿を生成', 'runGenerateInstructorList')
-    .addItem('演奏曲目リストを生成', 'generateProgramList')
+    .addItem('審査｜採点表を生成',           'runGenerateScoringTables')
+    .addItem('審査｜審査員用採点用紙を生成', 'runGenerateScoringPaper')
     .addSeparator()
-    .addItem('表彰状データを更新', 'updateCertificateData')
-    .addItem('賞状を生成', 'generateCertificatePDF')
+    .addItem('賞状｜表彰状データを更新', 'updateCertificateData')
+    .addItem('賞状｜賞状を生成',         'generateCertificatePDF')
     .addToUi();
 
-  // 動画審査メニュー
   ui.createMenu('動画審査')
-    .addItem('採点用紙を生成', 'runGenerateVideoScoringPaper')
+    .addItem('審査｜採点表を生成',           'runGenerateVideoScoringTables')
+    .addItem('審査｜審査員用採点用紙を生成', 'runGenerateVideoScoringPaper')
     .addSeparator()
-    .addItem('賞状を生成', 'generateVideoCertificatePDF')
-    .addItem('指導者宛送付状を生成', 'runGenerateVideoInstructorCoverLetters')
+    .addItem('賞状｜賞状を生成',           'generateVideoCertificatePDF')
+    .addItem('賞状｜指導者宛送付状を生成', 'runGenerateVideoInstructorCoverLetters')
     .addToUi();
 }
 
@@ -327,7 +329,7 @@ function runGenerateSchedule() {
       '日程表を生成しました。\n\n' +
       'ファイル名: ' + result.fileName + '\n' +
       'URL: ' + result.fileUrl + '\n\n' +
-      '会場パックと同じフォルダに保存されています。',
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -430,16 +432,65 @@ function runGenerateScoringPaper() {
 }
 
 /**
+ * 動画審査用の採点表ファイルを生成するエントリポイント。
+ *
+ * 01_参加者一覧から動画審査参加者を取得し、コース別の採点表ファイルを生成する。
+ * ロジックは会場審査の generateScoringTables() と同じ。
+ * 前提: 00_設定, 01_参加者一覧, 02_審査員一覧 が設定済み
+ */
+function runGenerateVideoScoringTables() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '動画審査用の採点表ファイルをコース別に生成します。\n\n' +
+      '【対象】01_参加者一覧の動画審査参加者\n\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('動画審査用採点表ファイルを生成しています…');
+    var result = generateVideoScoringTables();
+
+    var fileList = '';
+    for (var i = 0; i < result.files.length; i++) {
+      fileList += '・' + result.files[i].name + '\n';
+    }
+
+    var newSheetInfo = '';
+    if (result.newlyCreatedSheets && Object.keys(result.newlyCreatedSheets).length > 0) {
+      newSheetInfo = '\n【注意】以下のファイルでシートを新規作成しました:\n';
+      var fileNames = Object.keys(result.newlyCreatedSheets);
+      for (var j = 0; j < fileNames.length; j++) {
+        var fn = fileNames[j];
+        newSheetInfo += '・' + fn + ': ' + result.newlyCreatedSheets[fn].join(', ') + '\n';
+      }
+      newSheetInfo += '\n※ テンプレートに該当シートがなかったため新規作成しました。\n';
+    }
+
+    ui.alert(
+      '完了',
+      '動画審査用採点表ファイルを ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList +
+      newSheetInfo +
+      '\n会場フォルダに保存されています。',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    Logger.log('runGenerateVideoScoringTables エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
  * 動画審査用採点用紙を生成するエントリポイント。
  *
  * TEMPLATE_審査員用採点用紙_動画審査用を審査員ごとにコピーし、
  * 動画審査参加者ごとにシートを作成して差し込みフィールドを置換する。
  * 前提: 00_設定, 01_参加者一覧, 02_審査員一覧 が設定済み
- *
- * 【既存の審査員用採点用紙との違い】
- * - タイムテーブルではなく01_参加者一覧から参加者を取得
- * - 動画審査の参加者のみを対象
- * - {{動画受付番号}}の差し込みに対応
  */
 function runGenerateVideoScoringPaper() {
   var ui = SpreadsheetApp.getUi();
@@ -664,7 +715,7 @@ function runGenerateVideoInstructorCoverLetters() {
       '動画審査指導者宛送付状を ' + result.files.length + ' 件生成しました。\n\n' +
       '【生成ファイル】\n' + fileList + '\n' +
       '【生徒総数】' + result.totalStudents + '名\n\n' +
-      '会場パックと同じフォルダに保存されています。\n\n' +
+      'このファイルと同じフォルダに保存されています。\n\n' +
       '【注意】\n' +
       '賞名は「賞名」固定で出力されています。\n' +
       '各ファイルを開いて、正しい賞名に修正してください。',

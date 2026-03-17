@@ -253,7 +253,7 @@ function writeCertificateData_(ss, rows) {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.CERTIFICATE_DATA + ' シートが見つかりません。\n' +
-      'TEMPLATE_会場パックに「06_表彰状データ」シートを作成してください。'
+      '運営管理シートに「06_表彰状データ」シートを作成してください。'
     );
   }
 
@@ -344,7 +344,7 @@ function generateCertificateDocsInternal_() {
   var venueFolder = getOrCreateVenueFolder_(venueName);
 
   // ファイル名
-  var fileName = venueName + '_賞状_全参加者';
+  var fileName = CONFIG.FILE_PREFIX.AWARD + '_' + venueName + '_賞状_全参加者';
 
   // 既存ファイルを削除
   deleteExistingFile_(venueFolder, fileName);
@@ -596,7 +596,7 @@ function generateVideoCertificateDocsInternal_() {
   var venueFolder = getOrCreateVenueFolder_(venueName);
 
   // ファイル名（動画審査用）
-  var fileName = venueName + '_賞状_動画審査用';
+  var fileName = CONFIG.FILE_PREFIX.AWARD + '_' + venueName + '_賞状_動画';
 
   // 既存ファイルを削除
   deleteExistingFile_(venueFolder, fileName);

@@ -107,7 +107,7 @@ function generateVideoInstructorCoverLetters() {
       30
     );
 
-    var fileName = '動画審査送付状_' + instructorName;
+    var fileName = CONFIG.FILE_PREFIX.AWARD + '_' + venueName + '_賞状_送付状_' + instructorName;
 
     // 既存ファイルを削除
     deleteExistingFile_(outputFolder, fileName);
@@ -175,7 +175,7 @@ function getStudentInstructorData_() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.STUDENT_INSTRUCTOR_LIST + ' シートが見つかりません。\n' +
-      '会場パックに「08_生徒・指導者紐付け一覧」シートを作成してください。'
+      '運営管理シートに「08_生徒・指導者紐付け一覧」シートを作成してください。'
     );
   }
 
@@ -301,7 +301,7 @@ function groupByInstructor_(students) {
 
 /**
  * 送付状の出力先フォルダを取得する。
- * 会場パックの親フォルダを使用する。
+ * 運営管理シートの親フォルダを使用する。
  *
  * @returns {GoogleAppsScript.Drive.Folder}
  * @private

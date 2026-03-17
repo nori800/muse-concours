@@ -41,7 +41,7 @@ function getSettings() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.SETTINGS + ' シートが見つかりません。' +
-      'TEMPLATE_会場パックからコピーしたファイルを使用してください。'
+      'テンプレートからコピーした運営管理シートを使用してください。'
     );
   }
 
@@ -137,7 +137,7 @@ function assertEnvironment() {
   if (missing.length > 0) {
     throw new Error(
       '以下のシートが見つかりません:\n・' + missing.join('\n・') +
-      '\nTEMPLATE_会場パックからコピーしたファイルを使用してください。'
+      '\nテンプレートからコピーした運営管理シートを使用してください。'
     );
   }
 }
@@ -288,7 +288,7 @@ function getDisplayOrderMaster() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.DISPLAY_ORDER_MASTER + ' シートが見つかりません。\n' +
-      'TEMPLATE_会場パックに「04_表示順マスタ」シートを作成してください。'
+      '運営管理シートに「04_表示順マスタ」シートを作成してください。'
     );
   }
 
@@ -480,7 +480,7 @@ function getJudgeNames() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.JUDGES + ' シートが見つかりません。' +
-      'TEMPLATE_会場パックからコピーしたファイルを使用してください。'
+      'テンプレートからコピーした運営管理シートを使用してください。'
     );
   }
 
@@ -488,7 +488,7 @@ function getJudgeNames() {
   if (lastRow <= 1) {
     throw new Error(
       '02_審査員一覧にデータがありません。' +
-      '審査員名をA2セル以降に入力してから会場パック準備を実行してください。'
+      '審査員名をA2セル以降に入力してから実行してください。'
     );
   }
 
@@ -512,7 +512,7 @@ function getJudgeNames() {
   if (names.length === 0) {
     throw new Error(
       '02_審査員一覧に審査員名が入力されていません。' +
-      '審査員名を入力してから会場パック準備を実行してください。'
+      '審査員名を入力してから実行してください。'
     );
   }
   return names;
@@ -548,7 +548,7 @@ function getParticipants() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.PARTICIPANTS + ' シートが見つかりません。' +
-      'TEMPLATE_会場パックからコピーしたファイルを使用してください。'
+      'テンプレートからコピーした運営管理シートを使用してください。'
     );
   }
 
@@ -641,7 +641,7 @@ function test_getDbData() {
 
 /**
  * テスト3: assertEnvironment() の動作確認
- * 前提: 会場パックに必須シートが全て存在する
+ * 前提: 運営管理シートに必須シートが全て存在する
  * 期待: 正常時は 'OK' がログに出力。シートが不足していればエラー。
  */
 function test_assertEnvironment() {

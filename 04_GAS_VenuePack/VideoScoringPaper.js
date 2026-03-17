@@ -20,7 +20,7 @@
  *     {{採点項目1〜3}}, {{加減点範囲1〜3}}, {{基準点}}
  *
  * ■ ミニテスト手順
- *   テスト用会場パック（群馬県）で以下を実行:
+ *   テスト用運営管理シート（群馬県）で以下を実行:
  *
  *   1) 00_設定の「03_審査テンプレートフォルダID」が設定されていることを確認
  *   2) 02_審査員一覧に審査員名が入力されていることを確認
@@ -91,7 +91,7 @@ function generateVideoScoringPaper() {
 
   for (var j = 0; j < judgeNames.length; j++) {
     var judgeName = judgeNames[j];
-    var fileName = venueName + '_審査員用採点用紙_動画審査用_' + judgeName;
+    var fileName = CONFIG.FILE_PREFIX.SCORING + '_' + venueName + '_審査_採点用紙_動画_' + judgeName;
 
     showProgress(
       '動画審査用採点用紙を生成中… (' + (j + 1) + '/' + judgeNames.length + ') ' + judgeName,
@@ -140,7 +140,7 @@ function getVideoParticipantsFromList_() {
   if (!sheet) {
     throw new Error(
       CONFIG.SHEET_NAMES.PARTICIPANTS + ' シートが見つかりません。' +
-      'TEMPLATE_会場パックからコピーしたファイルを使用してください。'
+      'テンプレートからコピーした運営管理シートを使用してください。'
     );
   }
 
