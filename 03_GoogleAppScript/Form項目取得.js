@@ -5,7 +5,6 @@
  */
 
 const CONFIG = {
-  FORM_ID: "1ZjrbSXYVOCRar5AP1wRoOLcFDxnYjzZbsVCun65pfYI",
   OUT_SHEET_NAME: "Form項目一覧",
   MENU_NAME: "フォーム",
   MENU_ITEM_LABEL: "Form項目一覧を更新",
@@ -13,7 +12,8 @@ const CONFIG = {
 
 function exportFormItemsToSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const form = FormApp.openById(CONFIG.FORM_ID);
+  const formId = getFormIdFromSettings_(ss);
+  const form = FormApp.openById(formId);
 
   let sheet = ss.getSheetByName(CONFIG.OUT_SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(CONFIG.OUT_SHEET_NAME);
@@ -158,4 +158,28 @@ function exportFormItemsToSheet() {
   }
 
   SpreadsheetApp.getUi().alert(`完了：${rows.length}件を「${CONFIG.OUT_SHEET_NAME}」へ出力しました。`);
+}
+
+/**
+ * 「設定」シートの「GoogleFormID」行からフォームIDを取得する。
+ */
+function getFormIdFromSettings_(ss) {
+  const sheet = ss.getSheetByName('設定');
+  if (!sheet) {
+    throw new Error('「設定」シートが見つかりません。');
+  }
+  const data = sheet.getDataRange().getValues();
+  for (let i = 0; i < data.length; i++) {
+    if (String(data[i][0]).trim() === 'GoogleFormID') {
+      const id = String(data[i][1] || '').trim();
+      if (!id) {
+        throw new Error('設定シートの「GoogleFormID」が空です。B列にフォームIDを入力してください。');
+      }
+      return id;
+    }
+  }
+  throw new Error(
+    '設定シートに「GoogleFormID」行が見つかりません。\n' +
+    'A列に「GoogleFormID」、B列にフォームIDを入力してください。'
+  );
 }

@@ -242,7 +242,7 @@ function setupSingleVenue_(ss, templateFile, parentFolder, venueName, year, dbId
     ss.toast(venueName + ' をセットアップ中… (' + current + '/' + total + ')', 'セットアップ', 30);
 
     var subFolder = getOrCreateSubFolder_(parentFolder, venueName);
-    var fileName = venueName + '_運営管理シート_' + year;
+    var fileName = '00_' + venueName + '_運営管理シート_' + year;
 
     var existingFiles = subFolder.getFilesByName(fileName);
     if (existingFiles.hasNext()) {
