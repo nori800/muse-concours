@@ -86,7 +86,7 @@ function generateScoringTables() {
       division + ' ' + course
     );
 
-    var fileName = CONFIG.FILE_PREFIX.SCORE + '_' + venueName + '_審査_' + division + '_' + category + '_' + course;
+    var fileName = CONFIG.FILE_PREFIX.SCORING_TABLE + '_' + venueName + '_採点表_' + division + '_' + category + '_' + course;
     deleteExistingFile_(venueFolder, fileName);
 
     var newFile = templateFile.makeCopy(fileName, venueFolder);
@@ -191,7 +191,7 @@ function generateVideoScoringTables() {
       division + ' ' + course
     );
 
-    var fileName = CONFIG.FILE_PREFIX.SCORE + '_' + venueName + '_審査_動画_' + category + '_' + course;
+    var fileName = CONFIG.FILE_PREFIX.SCORING_TABLE + '_' + venueName + '_採点表_動画_' + category + '_' + course;
     deleteExistingFile_(venueFolder, fileName);
 
     var newFile = templateFile.makeCopy(fileName, venueFolder);

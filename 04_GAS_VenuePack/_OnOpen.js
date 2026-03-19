@@ -25,8 +25,8 @@ function onOpen() {
     .addItem('名簿｜指導者名簿を生成',     'runGenerateInstructorList')
     .addItem('名簿｜演奏曲目リストを生成', 'generateProgramList')
     .addSeparator()
-    .addItem('審査｜採点表を生成',           'runGenerateScoringTables')
     .addItem('審査｜審査員用採点用紙を生成', 'runGenerateScoringPaper')
+    .addItem('審査｜採点表を生成',           'runGenerateScoringTables')
     .addSeparator()
     .addItem('賞状｜表彰状データを更新', 'updateCertificateData')
     .addItem('賞状｜賞状を生成',         'generateCertificatePDF')
@@ -54,6 +54,31 @@ function onOpen() {
 function runGenerateTimetableDraft() {
   var ui = SpreadsheetApp.getUi();
   try {
+    // Step 1: 04_表示順マスタの確認を促すダイアログ
+    var previewInfo = getDisplayOrderPreview_();
+    var previewText = previewInfo.courses.length > 0
+      ? previewInfo.courses.map(function(c, i) {
+          return (i + 1) + '. ' + c.division + '｜' + c.category + '｜' + c.course;
+        }).join('\n')
+      : '（コースが登録されていません）';
+
+    var preConfirm = ui.alert(
+      '【事前確認】04_表示順マスタの並び順',
+      '以下の順番でタイムテーブルが生成されます。\n' +
+      '並び順を変更する場合は「キャンセル」を押して\n' +
+      '04_表示順マスタのE列（表示順）を修正してください。\n\n' +
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+      '【現在の表示順】\n' +
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+      previewText + '\n\n' +
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+      '参加者数: ' + previewInfo.participantCount + '名\n\n' +
+      'この順番で生成しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (preConfirm !== ui.Button.OK) return;
+
+    // Step 2: 上書き確認ダイアログ
     var confirm = ui.alert(
       '確認',
       'タイムスケジュール下書きを生成します。\n' +
@@ -730,6 +755,62 @@ function runGenerateVideoInstructorCoverLetters() {
 // ===========================================================================
 // ヘルパー関数
 // ===========================================================================
+
+/**
+ * 04_表示順マスタの内容をプレビュー用に取得する。
+ *
+ * @returns {{courses: Array.<{division: string, category: string, course: string}>, participantCount: number}}
+ * @private
+ */
+function getDisplayOrderPreview_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var displayOrderSheet = ss.getSheetByName(CONFIG.SHEET_NAMES.DISPLAY_ORDER_MASTER);
+  var participantSheet = ss.getSheetByName(CONFIG.SHEET_NAMES.PARTICIPANTS);
+
+  var courses = [];
+  var participantCount = 0;
+
+  // 04_表示順マスタからコース一覧を取得（E列=表示順でソート済み想定）
+  if (displayOrderSheet) {
+    var lastRow = displayOrderSheet.getLastRow();
+    if (lastRow >= 2) {
+      var data = displayOrderSheet.getRange(2, 1, lastRow - 1, 5).getValues();
+      // E列（表示順）でソート
+      data.sort(function(a, b) {
+        var orderA = a[4] || 9999;
+        var orderB = b[4] || 9999;
+        return orderA - orderB;
+      });
+      for (var i = 0; i < data.length; i++) {
+        var row = data[i];
+        var division = String(row[0] || '').trim();
+        var category = String(row[1] || '').trim();
+        var course = String(row[2] || '').trim();
+        var order = row[4];
+        if (division && course && order) {
+          courses.push({
+            division: division,
+            category: category,
+            course: course,
+          });
+        }
+      }
+    }
+  }
+
+  // 01_参加者一覧から参加者数を取得
+  if (participantSheet) {
+    var pLastRow = participantSheet.getLastRow();
+    if (pLastRow >= 2) {
+      participantCount = pLastRow - 1;
+    }
+  }
+
+  return {
+    courses: courses,
+    participantCount: participantCount,
+  };
+}
 
 /**
  * 時刻値を HH:MM 形式の文字列に変換する。

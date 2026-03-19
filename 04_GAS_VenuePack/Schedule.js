@@ -92,7 +92,7 @@ function generateSchedule() {
   // コース数を算出（セクション見出し行・休憩行・成績発表行を除く）
   var courseCount = countUniqueCourses_(timetableData.rows);
 
-  var newFileName = CONFIG.FILE_PREFIX.SCHEDULE + '_' + venueName + '_日程_日程表';
+  var newFileName = CONFIG.FILE_PREFIX.SCHEDULE + '_' + venueName + '_日程表';
 
   // 会場フォルダを取得または作成
   var venueFolder = getOrCreateVenueFolder_(venueName);

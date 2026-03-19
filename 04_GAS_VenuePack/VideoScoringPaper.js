@@ -91,7 +91,7 @@ function generateVideoScoringPaper() {
 
   for (var j = 0; j < judgeNames.length; j++) {
     var judgeName = judgeNames[j];
-    var fileName = CONFIG.FILE_PREFIX.SCORING + '_' + venueName + '_審査_採点用紙_動画_' + judgeName;
+    var fileName = CONFIG.FILE_PREFIX.SCORING_PAPER + '_' + venueName + '_審査員用採点用紙_動画_' + judgeName;
 
     showProgress(
       '動画審査用採点用紙を生成中… (' + (j + 1) + '/' + judgeNames.length + ') ' + judgeName,

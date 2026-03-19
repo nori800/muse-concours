@@ -107,7 +107,7 @@ function generateVideoInstructorCoverLetters() {
       30
     );
 
-    var fileName = CONFIG.FILE_PREFIX.AWARD + '_' + venueName + '_賞状_送付状_' + instructorName;
+    var fileName = CONFIG.FILE_PREFIX.AWARD_LETTER + '_' + venueName + '_送付状_' + instructorName;
 
     // 既存ファイルを削除
     deleteExistingFile_(outputFolder, fileName);
