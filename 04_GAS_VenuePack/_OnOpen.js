@@ -219,7 +219,7 @@ function runGenerateReceptionList() {
       '完了',
       '参加者受付名簿を ' + result.files.length + ' 件生成しました。\n\n' +
       '【生成ファイル】\n' + fileList + '\n' +
-      '会場フォルダに保存されています。',
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -260,7 +260,7 @@ function runGenerateDetailedList() {
       '完了',
       '参加者名簿を ' + result.files.length + ' 件生成しました。\n\n' +
       '【生成ファイル】\n' + fileList + '\n' +
-      '会場フォルダに保存されています。',
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -294,7 +294,7 @@ function runGenerateInstructorList() {
       '【生成ファイル】\n' +
       '・' + result.fileName + '\n' +
       '・指導者数: ' + result.instructorCount + '名\n\n' +
-      '会場フォルダに保存されています。',
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -311,17 +311,17 @@ function runGenerateInstructorList() {
 function generateProgramList() {
   var ui = SpreadsheetApp.getUi();
   try {
-    assertEnvironment();
-
     var confirm = ui.alert(
-      '演奏曲目リスト生成',
-      '自由曲の演奏曲目リストを生成します。\n' +
-      '（課題曲は曲名固定のため生成されません）\n\n' +
-      '続行しますか？',
-      ui.ButtonSet.YES_NO
+      '確認',
+      '演奏曲目リストを生成します。\n' +
+      '（課題曲は曲名固定のため生成されません）\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
     );
-    if (confirm !== ui.Button.YES) return;
+    if (confirm !== ui.Button.OK) return;
 
+    assertEnvironment();
     showProgress('演奏曲目リストを生成しています…');
     var result = generateProgramListInternal_();
 
@@ -331,9 +331,9 @@ function generateProgramList() {
 
     ui.alert(
       '完了',
-      '演奏曲目リストを生成しました。\n\n' +
-      '生成ファイル:\n' + fileList + '\n\n' +
-      '会場フォルダに保存されています。',
+      '演奏曲目リストを ' + result.files.length + ' 件生成しました。\n\n' +
+      '【生成ファイル】\n' + fileList + '\n\n' +
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -346,14 +346,23 @@ function generateProgramList() {
 function runGenerateSchedule() {
   var ui = SpreadsheetApp.getUi();
   try {
+    var confirm = ui.alert(
+      '確認',
+      '日程表を生成します。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
     assertEnvironment();
     showProgress('日程表を生成しています…');
     var result = generateSchedule();
     ui.alert(
       '完了',
       '日程表を生成しました。\n\n' +
-      'ファイル名: ' + result.fileName + '\n' +
-      'URL: ' + result.fileUrl + '\n\n' +
+      '【生成ファイル】\n' +
+      '・' + result.fileName + '\n\n' +
       'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
@@ -447,7 +456,7 @@ function runGenerateScoringPaper() {
       '完了',
       '審査員用採点用紙を ' + result.files.length + ' 件生成しました。\n\n' +
       '【生成ファイル】\n' + fileList + '\n' +
-      '会場フォルダに保存されています。',
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -513,7 +522,7 @@ function runGenerateVideoScoringTables() {
 /**
  * 動画審査用採点用紙を生成するエントリポイント。
  *
- * TEMPLATE_審査員用採点用紙_動画審査用を審査員ごとにコピーし、
+ * 30_動画_審査員用採点用紙を審査員ごとにコピーし、
  * 動画審査参加者ごとにシートを作成して差し込みフィールドを置換する。
  * 前提: 00_設定, 01_参加者一覧, 02_審査員一覧 が設定済み
  */
@@ -522,9 +531,8 @@ function runGenerateVideoScoringPaper() {
   try {
     var confirm = ui.alert(
       '確認',
-      '動画審査用採点用紙を審査員ごとに生成します。\n\n' +
-      '【対象】01_参加者一覧の動画審査参加者\n' +
-      '【テンプレート】TEMPLATE_審査員用採点用紙_動画審査用\n\n' +
+      '動画審査用採点用紙を審査員ごとに生成します。\n' +
+      '（01_参加者一覧の動画審査参加者が対象）\n' +
       '同名のファイルが既に存在する場合は上書きされます。\n\n' +
       '実行しますか？',
       ui.ButtonSet.OK_CANCEL
@@ -544,7 +552,7 @@ function runGenerateVideoScoringPaper() {
       '完了',
       '動画審査用採点用紙を ' + result.files.length + ' 件生成しました。\n\n' +
       '【生成ファイル】\n' + fileList + '\n' +
-      '会場フォルダに保存されています。',
+      'このファイルと同じフォルダに保存されています。',
       ui.ButtonSet.OK
     );
   } catch (e) {
@@ -607,17 +615,14 @@ function generateCertificatePDF() {
   var ui = SpreadsheetApp.getUi();
   try {
     var confirm = ui.alert(
-      '賞状ファイル生成',
-      '01_参加者一覧の全参加者について、賞状ファイル（Google Docs）を生成します。\n\n' +
-      '【生成内容】\n' +
-      '・1ファイルに全参加者分の賞状を作成\n' +
-      '・差し込み項目: 氏名、参加部門、参加種別、コース、大会回数、開催日\n' +
-      '・賞名は空欄（当日入力用）\n\n' +
-      '※ 同名ファイルが存在する場合は上書きされます。\n\n' +
-      '続行しますか？',
-      ui.ButtonSet.YES_NO
+      '確認',
+      '賞状ファイルを生成します。\n' +
+      '（01_参加者一覧の全参加者が対象）\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
     );
-    if (confirm !== ui.Button.YES) return;
+    if (confirm !== ui.Button.OK) return;
 
     assertEnvironment();
     showProgress('賞状ファイルを生成しています…');
@@ -627,10 +632,10 @@ function generateCertificatePDF() {
     ui.alert(
       '完了',
       '賞状ファイルを生成しました。\n\n' +
-      '【生成結果】\n' +
-      '・ファイル名: ' + result.fileName + '\n' +
+      '【生成ファイル】\n' +
+      '・' + result.fileName + '\n' +
       '・参加者数: ' + result.participantCount + '名\n\n' +
-      '会場フォルダに保存されています。\n\n' +
+      'このファイルと同じフォルダに保存されています。\n\n' +
       '【次のステップ】\n' +
       '1. 生成されたファイルを開く\n' +
       '2. 印刷して当日使用\n' +
@@ -646,30 +651,25 @@ function generateCertificatePDF() {
 /**
  * 動画審査用賞状ファイル（Google Docs）を生成する
  *
- * 01_参加者一覧の動画審査参加者について、TEMPLATE_表彰状_動画審査用をコピーして
+ * 01_参加者一覧の動画審査参加者について、31_動画_表彰状をコピーして
  * 差し込みフィールドを置換し、1ファイルに全参加者分の賞状を生成する。
  *
  * 【通常の賞状生成との違い】
- * - テンプレート: TEMPLATE_表彰状_動画審査用
+ * - テンプレート: 31_動画_表彰状
  * - 対象: 動画審査の参加者のみ
  */
 function generateVideoCertificatePDF() {
   var ui = SpreadsheetApp.getUi();
   try {
     var confirm = ui.alert(
-      '動画審査用賞状ファイル生成',
-      '01_参加者一覧の動画審査参加者について、賞状ファイル（Google Docs）を生成します。\n\n' +
-      '【生成内容】\n' +
-      '・テンプレート: TEMPLATE_表彰状_動画審査用\n' +
-      '・対象: 動画審査の参加者のみ\n' +
-      '・1ファイルに全参加者分の賞状を作成\n' +
-      '・差し込み項目: 氏名、参加部門、参加種別、コース、大会回数、開催日\n' +
-      '・賞名は空欄（当日入力用）\n\n' +
-      '※ 同名ファイルが存在する場合は上書きされます。\n\n' +
-      '続行しますか？',
-      ui.ButtonSet.YES_NO
+      '確認',
+      '動画審査用賞状ファイルを生成します。\n' +
+      '（01_参加者一覧の動画審査参加者が対象）\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
     );
-    if (confirm !== ui.Button.YES) return;
+    if (confirm !== ui.Button.OK) return;
 
     assertEnvironment();
     showProgress('動画審査用賞状ファイルを生成しています…');
@@ -679,10 +679,10 @@ function generateVideoCertificatePDF() {
     ui.alert(
       '完了',
       '動画審査用賞状ファイルを生成しました。\n\n' +
-      '【生成結果】\n' +
-      '・ファイル名: ' + result.fileName + '\n' +
+      '【生成ファイル】\n' +
+      '・' + result.fileName + '\n' +
       '・参加者数: ' + result.participantCount + '名\n\n' +
-      '会場フォルダに保存されています。\n\n' +
+      'このファイルと同じフォルダに保存されています。\n\n' +
       '【次のステップ】\n' +
       '1. 生成されたファイルを開く\n' +
       '2. 印刷して当日使用\n' +

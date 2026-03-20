@@ -42,14 +42,13 @@
 /**
  * 動画審査用採点用紙を生成する。
  *
- * 処理フロー:
- * 1. 設定・審査員名・参加者一覧（動画審査のみ）・採点ルール・大会データを取得
- * 2. 審査員ごとにループ:
- *    a. テンプレートファイルをコピー
- *    b. ファイル内の「TEMPLATE」シートを参加者ごとにコピー
- *    c. コピーしたシートの名前を動画受付番号に変更
- *    d. 差し込みフィールドを置換
- *    e. 元の「TEMPLATE」シートを削除
+ * パフォーマンス最適化版:
+ * 1. 正本ファイルを1つ作成（審査員名以外の差し込みを完了）
+ * 2. 正本を審査員数分コピー
+ * 3. 各ファイルで審査員名のみ置換
+ * 4. 正本を削除
+ *
+ * これにより、シートコピー回数が「参加者数 × 審査員数」から「参加者数」に削減される。
  *
  * @returns {{files: Array.<{name: string, url: string}>}} 生成ファイル情報
  */
@@ -87,27 +86,38 @@ function generateVideoScoringPaper() {
   var templateFile = findTemplateFile_(templateFolderId, CONFIG.TEMPLATE_NAMES.VIDEO_SCORING_PAPER);
   var venueFolder = getOrCreateVenueFolder_(venueName);
 
-  var createdFiles = [];
+  // Phase 1: 正本ファイルを作成（審査員名は {{審査員名}} のまま）
+  showProgress('正本ファイルを作成中…', 30);
+  var masterFileName = '_MASTER_動画採点用紙_' + venueName;
+  deleteExistingFile_(venueFolder, masterFileName);
 
+  var masterFile = templateFile.makeCopy(masterFileName, venueFolder);
+  var masterSs = SpreadsheetApp.openById(masterFile.getId());
+
+  buildVideoScoringPaperSheets_(masterSs, participants, rules, {
+    competitionNumber: competitionData.number,
+    venueName: venueName,
+    judgeName: '{{審査員名}}',  // プレースホルダーのまま
+  });
+
+  // Phase 2: 正本を審査員数分コピーし、審査員名のみ置換
+  var createdFiles = [];
   for (var j = 0; j < judgeNames.length; j++) {
     var judgeName = judgeNames[j];
     var fileName = CONFIG.FILE_PREFIX.SCORING_PAPER + '_' + venueName + '_審査員用採点用紙_動画_' + judgeName;
 
     showProgress(
-      '動画審査用採点用紙を生成中… (' + (j + 1) + '/' + judgeNames.length + ') ' + judgeName,
+      '審査員用ファイルをコピー中… (' + (j + 1) + '/' + judgeNames.length + ') ' + judgeName,
       30
     );
 
     deleteExistingFile_(venueFolder, fileName);
 
-    var newFile = templateFile.makeCopy(fileName, venueFolder);
+    var newFile = masterFile.makeCopy(fileName, venueFolder);
     var ss = SpreadsheetApp.openById(newFile.getId());
 
-    buildVideoScoringPaperSheets_(ss, participants, rules, {
-      competitionNumber: competitionData.number,
-      venueName: venueName,
-      judgeName: judgeName,
-    });
+    // 全シートで審査員名のみ置換
+    replaceVideoJudgeNameInAllSheets_(ss, judgeName);
 
     createdFiles.push({
       name: fileName,
@@ -115,9 +125,52 @@ function generateVideoScoringPaper() {
     });
   }
 
+  // Phase 3: 正本ファイルを削除
+  masterFile.setTrashed(true);
+
   Logger.log('動画審査用採点用紙生成完了: ' + createdFiles.length + ' ファイル');
 
   return { files: createdFiles };
+}
+
+/**
+ * スプレッドシート内の全シートで {{審査員名}} を置換する。
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss スプレッドシート
+ * @param {string} judgeName 審査員名
+ * @private
+ */
+function replaceVideoJudgeNameInAllSheets_(ss, judgeName) {
+  var sheets = ss.getSheets();
+  var placeholder = '{{審査員名}}';
+
+  for (var i = 0; i < sheets.length; i++) {
+    var sheet = sheets[i];
+    var lastRow = sheet.getLastRow();
+    var lastCol = sheet.getLastColumn();
+    if (lastRow === 0 || lastCol === 0) continue;
+
+    var range = sheet.getRange(1, 1, lastRow, lastCol);
+    var values = range.getValues();
+    var changed = false;
+
+    for (var r = 0; r < values.length; r++) {
+      for (var c = 0; c < values[r].length; c++) {
+        var cellValue = values[r][c];
+        if (cellValue === '' || cellValue === null || cellValue === undefined) continue;
+
+        var cellStr = String(cellValue);
+        if (cellStr.indexOf(placeholder) >= 0) {
+          values[r][c] = cellStr.split(placeholder).join(judgeName);
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      range.setValues(values);
+    }
+  }
 }
 
 // ===========================================================================
@@ -226,6 +279,10 @@ function getVideoReceptionNo_(row, headerMap) {
 /**
  * 1つの動画審査用採点用紙ファイル内に参加者ごとのシートを生成する。
  *
+ * パフォーマンス最適化:
+ * - 全シートを先にコピーしてから、一括で置換処理を行う
+ * - シート並び替えを効率化
+ *
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss スプレッドシート
  * @param {Object[]} participants 参加者配列（getVideoParticipantsFromList_の結果）
  * @param {Object[]} rules 採点ルール配列（getScoringRulesの結果）
@@ -241,6 +298,8 @@ function buildVideoScoringPaperSheets_(ss, participants, rules, meta) {
     );
   }
 
+  // Phase 1: 全シートを一括コピー（シート名と参加者情報を記録）
+  var sheetDataList = [];
   for (var i = 0; i < participants.length; i++) {
     var p = participants[i];
 
@@ -256,15 +315,25 @@ function buildVideoScoringPaperSheets_(ss, participants, rules, meta) {
     newSheet.setName(sheetName);
 
     var rule = findVideoScoringRuleFlexible_(rules, p.division, p.category, p.course);
-
     var replacements = buildVideoReplacements_(p, rule, meta);
-    replaceVideoPaperPlaceholders_(newSheet, replacements);
+
+    sheetDataList.push({
+      sheet: newSheet,
+      replacements: replacements,
+      name: sheetName,
+    });
   }
 
+  // Phase 2: TEMPLATEシートを削除
   ss.deleteSheet(templateSheet);
 
-  // シートを動画受付番号で並び替え
-  sortVideoSheetsByOrder_(ss);
+  // Phase 3: 全シートの置換処理を一括実行
+  for (var j = 0; j < sheetDataList.length; j++) {
+    replaceVideoPaperPlaceholders_(sheetDataList[j].sheet, sheetDataList[j].replacements);
+  }
+
+  // Phase 4: シートを動画受付番号で並び替え（最適化版）
+  sortVideoSheetsByOrderOptimized_(ss, sheetDataList);
 }
 
 /**
@@ -301,6 +370,10 @@ function buildVideoReplacements_(participant, rule, meta) {
 /**
  * シート内の全セルからプレースホルダーを検索・置換する。
  *
+ * パフォーマンス最適化:
+ * - プレースホルダーのキー配列を事前に作成
+ * - 文字列結合を最小化
+ *
  * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet シート
  * @param {Object.<string, string>} replacements プレースホルダー → 置換値
  * @private
@@ -314,20 +387,28 @@ function replaceVideoPaperPlaceholders_(sheet, replacements) {
   var values = range.getValues();
   var changed = false;
 
-  for (var i = 0; i < values.length; i++) {
-    for (var j = 0; j < values[i].length; j++) {
-      var cellValue = String(values[i][j] || '');
-      if (cellValue.indexOf('{{') < 0) continue;
+  // キー配列を事前に作成（ループ内で毎回 Object.keys を呼ばない）
+  var keys = Object.keys(replacements);
+  var keyCount = keys.length;
 
-      var newValue = cellValue;
-      var keys = Object.keys(replacements);
-      for (var k = 0; k < keys.length; k++) {
-        if (newValue.indexOf(keys[k]) >= 0) {
-          newValue = newValue.split(keys[k]).join(replacements[keys[k]]);
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    for (var j = 0; j < row.length; j++) {
+      var cellValue = row[j];
+      if (cellValue === '' || cellValue === null || cellValue === undefined) continue;
+
+      var cellStr = String(cellValue);
+      if (cellStr.indexOf('{{') < 0) continue;
+
+      var newValue = cellStr;
+      for (var k = 0; k < keyCount; k++) {
+        var key = keys[k];
+        if (newValue.indexOf(key) >= 0) {
+          newValue = newValue.split(key).join(replacements[key]);
         }
       }
 
-      if (newValue !== cellValue) {
+      if (newValue !== cellStr) {
         values[i][j] = newValue;
         changed = true;
       }
@@ -399,6 +480,7 @@ function findVideoScoringRuleFlexible_(rules, division, category, course) {
  *
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss スプレッドシート
  * @private
+ * @deprecated sortVideoSheetsByOrderOptimized_ を使用してください
  */
 function sortVideoSheetsByOrder_(ss) {
   var sheets = ss.getSheets();
@@ -424,6 +506,34 @@ function sortVideoSheetsByOrder_(ss) {
   for (var j = 0; j < indices.length; j++) {
     ss.setActiveSheet(indices[j].sheet);
     ss.moveActiveSheet(j + 1);
+  }
+}
+
+/**
+ * シートを動画受付番号で並び替える（最適化版）。
+ *
+ * 既にシート情報を持っている場合は再取得せずに並び替える。
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss スプレッドシート
+ * @param {Array.<{sheet: GoogleAppsScript.Spreadsheet.Sheet, name: string}>} sheetDataList シート情報配列
+ * @private
+ */
+function sortVideoSheetsByOrderOptimized_(ss, sheetDataList) {
+  // 動画受付番号でソート
+  sheetDataList.sort(function(a, b) {
+    var numMatchA = a.name.match(/\d+/);
+    var numMatchB = b.name.match(/\d+/);
+    var numA = numMatchA ? parseInt(numMatchA[0], 10) : 9999;
+    var numB = numMatchB ? parseInt(numMatchB[0], 10) : 9999;
+    if (numA !== numB) return numA - numB;
+    return a.name.localeCompare(b.name, 'ja', { numeric: true });
+  });
+
+  // 並び替え実行
+  for (var i = 0; i < sheetDataList.length; i++) {
+    var sheet = sheetDataList[i].sheet;
+    ss.setActiveSheet(sheet);
+    ss.moveActiveSheet(i + 1);
   }
 }
 
