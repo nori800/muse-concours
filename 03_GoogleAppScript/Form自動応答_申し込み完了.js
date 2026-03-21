@@ -1,0 +1,246 @@
+/**
+ * 申込完了メール（フォーム送信時）
+ * トリガーは Common.js の onFormSubmit から呼ばれる想定（採番の後でシート上の受付番号を参照できるようマージする）
+ */
+function sendApplicationCompleteEmailOnFormSubmit_(e) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const settingSheet = ss.getSheetByName('設定');
+  
+    const docId = settingSheet.getRange('B7').getValue();
+    const subject = settingSheet.getRange('B8').getValue();
+  
+    const values = buildMergedValuesForEmail_(e);
+  
+    const to = getValue_(values, 'メールアドレス');
+    if (!to) {
+      throw new Error('送信先メールアドレスが取得できません。項目名「メールアドレス」を確認してください。');
+    }
+  
+    let body = DocumentApp.openById(docId).getBody().getText();
+  
+    const leaderInfo = buildLeaderInfo_(values);
+    const participantInfo = buildParticipantBlocks_(values);
+    const movieNoLine = buildMovieNoLine_(values);
+  
+    const replacements = {
+      '指導者情報': leaderInfo,
+      '参加内容一覧': participantInfo,
+      '受付番号': getValue_(values, '受付番号'),
+      '動画受付番号行': movieNoLine
+    };
+  
+    for (const key in replacements) {
+      const pattern = new RegExp('{{' + escapeRegExp_(key) + '}}', 'g');
+      body = body.replace(pattern, replacements[key]);
+    }
+  
+    GmailApp.sendEmail(to, subject, body);
+  }
+
+  /**
+   * e.namedValues に加え、採番でシートに書き込まれた「受付番号」「動画受付番号」をマージする
+   */
+  function buildMergedValuesForEmail_(e) {
+    const named = {};
+    if (e && e.namedValues) {
+      for (const key in e.namedValues) {
+        if (Object.prototype.hasOwnProperty.call(e.namedValues, key)) {
+          named[key] = e.namedValues[key];
+        }
+      }
+    }
+    const row = e && e.range && e.range.getRow();
+    if (!row || row <= 1) return named;
+    const sheet = e.range.getSheet();
+    const lastCol = sheet.getLastColumn();
+    if (!lastCol) return named;
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    const rowVals = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
+    const overlayKeys = ['受付番号', '動画受付番号'];
+    headers.forEach((h, i) => {
+      const key = String(h || '').trim();
+      if (!key || overlayKeys.indexOf(key) === -1) return;
+      const v = rowVals[i];
+      if (v !== '' && v !== null && v !== undefined) {
+        named[key] = [String(v).trim()];
+      }
+    });
+    return named;
+  }
+  
+  function buildLeaderInfo_(values) {
+    const lines = [];
+  
+    const fullName = joinWithSpace_(
+      getValue_(values, '性（漢字）'),
+      getValue_(values, '名（漢字）')
+    );
+    const fullKana = joinWithSpace_(
+      getValue_(values, 'セイ（フリガナ）'),
+      getValue_(values, 'メイ（フリガナ）')
+    );
+  
+    addLineIfValue_(lines, 'お名前', fullName);
+    addLineIfValue_(lines, 'フリガナ', fullKana);
+    addLineIfValue_(lines, '電話番号', getValue_(values, '電話番号（ハイフンなし）'));
+    addLineIfValue_(lines, '郵便番号', getValue_(values, '郵便番号（ハイフンなし・7桁）'));
+    addLineIfValue_(lines, '住所', getValue_(values, '住所（都道府県から）'));
+    addLineIfValue_(lines, 'メールアドレス', getValue_(values, 'メールアドレス'));
+    addLineIfValue_(lines, '審査部門', getValue_(values, '参加部門（選択）'));
+  
+    return lines.join('\n');
+  }
+  
+  function buildParticipantBlocks_(values) {
+    const blocks = [];
+  
+    const defs = [
+      {
+        key: 'a',
+        title: '参加内容1',
+        checkFields: ['a.コース', 'a.性（漢字）', 'a.名（漢字）'],
+        fields: [
+          ['参加種別', 'a.参加種別'],
+          ['会場', 'a.参加会場'],
+          ['学年', 'a.学年'],
+          ['コース', 'a.コース'],
+          ['お名前', null, ['a.性（漢字）', 'a.名（漢字）']],
+          ['フリガナ', null, ['a.セイ（フリガナ）', 'a.メイ（フリガナ）']],
+          ['生年月日', 'a.生年月日（8桁）'],
+          ['電話番号', 'a.電話番号（ハイフンなし）'],
+          ['郵便番号', 'a.郵便番号（ハイフンなし・7桁）'],
+          ['住所', 'a.住所（都道府県から）']
+        ]
+      },
+      {
+        key: 'b',
+        title: '参加内容2',
+        checkFields: ['b.コース', 'b.曲名', 'b.性（漢字）', 'b.名（漢字）'],
+        fields: [
+          ['参加種別', 'b.参加種別'],
+          ['会場', 'b.参加会場'],
+          ['学年', 'b.学年'],
+          ['コース', 'b.コース'],
+          ['曲名', 'b.曲名'],
+          ['作曲者', 'b.作曲者'],
+          ['演奏時間', 'b.演奏時間（分:秒）'],
+          ['お名前', null, ['b.性（漢字）', 'b.名（漢字）']],
+          ['フリガナ', null, ['b.セイ（フリガナ）', 'b.メイ（フリガナ）']],
+          ['生年月日', 'b.生年月日（8桁）'],
+          ['電話番号', 'b.電話番号（ハイフンなし）'],
+          ['郵便番号', 'b.郵便番号（ハイフンなし・7桁）'],
+          ['住所', 'b.住所（都道府県から）']
+        ]
+      },
+      {
+        key: 'c',
+        title: '参加内容3',
+        checkFields: ['c.コース', 'c.曲目', 'c.性（漢字）', 'c.名（漢字）'],
+        fields: [
+          ['会場', 'c.参加会場'],
+          ['学年', 'c.学年'],
+          ['コース', 'c.コース'],
+          ['曲目', 'c.曲目'],
+          ['作曲者', 'c.作曲者'],
+          ['演奏時間', 'c.演奏時間（分:秒）'],
+          ['お名前', null, ['c.性（漢字）', 'c.名（漢字）']],
+          ['フリガナ', null, ['c.セイ（フリガナ）', 'c.メイ（フリガナ）']],
+          ['生年月日', 'c.生年月日（YYYYMMDD）'],
+          ['電話番号', 'c.電話番号（ハイフンなし）'],
+          ['郵便番号', 'c.郵便番号（ハイフンなし・7桁）'],
+          ['住所', 'c.住所（都道府県から）']
+        ]
+      },
+      {
+        key: 'd',
+        title: '参加内容4',
+        checkFields: ['d.コース', 'd.性（漢字）', 'd.名（漢字）', 'd.動画審査時期'],
+        fields: [
+          ['参加種別', 'd.参加種別'],
+          ['学年', 'd.学年'],
+          ['コース', 'd.コース'],
+          ['動画審査時期', 'd.動画審査時期'],
+          ['お名前', null, ['d.性（漢字）', 'd.名（漢字）']],
+          ['フリガナ', null, ['d.セイ（フリガナ）', 'd.メイ（フリガナ）']],
+          ['生年月日', 'd.生年月日（YYYYMMDD）'],
+          ['電話番号', 'd.電話番号（ハイフンなし）'],
+          ['郵便番号', 'd.郵便番号（ハイフンなし・7桁）'],
+          ['住所', 'd.住所（都道府県から）']
+        ]
+      },
+      {
+        key: 'e',
+        title: '参加内容5',
+        checkFields: ['e.コース', 'e.曲目', 'e.性（漢字）', 'e.名（漢字）', 'e.動画審査時期'],
+        fields: [
+          ['参加種別', 'e.参加種別'],
+          ['学年', 'e.学年'],
+          ['コース', 'e.コース'],
+          ['曲目', 'e.曲目'],
+          ['作曲者', 'e.作曲者'],
+          ['演奏時間', 'e.演奏時間（分:秒）'],
+          ['動画審査時期', 'e.動画審査時期'],
+          ['お名前', null, ['e.性（漢字）', 'e.名（漢字）']],
+          ['フリガナ', null, ['e.セイ（フリガナ）', 'e.メイ（フリガナ）']],
+          ['生年月日', 'e.生年月日（YYYYMMDD）'],
+          ['電話番号', 'e.電話番号（ハイフンなし）'],
+          ['郵便番号', 'e.郵便番号（ハイフンなし・7桁）'],
+          ['住所', 'e.住所（都道府県から）']
+        ]
+      }
+    ];
+  
+    defs.forEach(def => {
+      if (!hasAnyValue_(values, def.checkFields)) return;
+  
+      const lines = [];
+      lines.push('【' + def.title + '】');
+  
+      def.fields.forEach(field => {
+        const label = field[0];
+        const key = field[1];
+        const pairKeys = field[2];
+  
+        if (pairKeys) {
+          const joined = joinWithSpace_(
+            getValue_(values, pairKeys[0]),
+            getValue_(values, pairKeys[1])
+          );
+          addLineIfValue_(lines, label, joined);
+        } else {
+          addLineIfValue_(lines, label, getValue_(values, key));
+        }
+      });
+  
+      blocks.push(lines.join('\n'));
+    });
+  
+    return blocks.length ? blocks.join('\n\n') : '参加内容はありません。';
+  }
+  
+  function buildMovieNoLine_(values) {
+    const movieNo = getValue_(values, '動画受付番号');
+    return movieNo ? '動画受付番号：' + movieNo : '';
+  }
+  
+  function getValue_(values, key) {
+    return values[key] && values[key][0] ? String(values[key][0]).trim() : '';
+  }
+  
+  function hasAnyValue_(values, keys) {
+    return keys.some(key => getValue_(values, key) !== '');
+  }
+  
+  function addLineIfValue_(lines, label, value) {
+    if (value !== '') {
+      lines.push(label + '：' + value);
+    }
+  }
+  
+  function joinWithSpace_(v1, v2) {
+    return [v1, v2].filter(v => v && v !== '').join(' ');
+  }
+  
+  function escapeRegExp_(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }

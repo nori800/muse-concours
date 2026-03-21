@@ -16,7 +16,7 @@
  * - 参加部門（選択）の先頭【a】〜【e】で会場/参加種別の参照先が変わる
  *
  * 前提：
- * - 採番処理 onFormSubmit(e) が同一プロジェクト内に存在（受付番号/動画受付番号を付与）
+ * - 採番処理 issueReceiptNumbersOnFormSubmit_(e) が同一プロジェクト内に存在（受付番号/動画受付番号を付与）
  * - トリガー：スプレッドシート→フォーム送信時→本関数
  */
 
@@ -185,12 +185,12 @@ function onFormSubmitToPaymentSheet(e) {
 
 function paymentRunReceiptNumberIssuerIfExists_(e) {
   try {
-    if (typeof onFormSubmit === "function") {
-      onFormSubmit(e);
+    if (typeof issueReceiptNumbersOnFormSubmit_ === "function") {
+      issueReceiptNumbersOnFormSubmit_(e);
       SpreadsheetApp.flush();
     }
   } catch (err) {
-    throw new Error("採番処理（onFormSubmit）の実行に失敗しました: " + err.message);
+    throw new Error("採番処理（issueReceiptNumbersOnFormSubmit_）の実行に失敗しました: " + err.message);
   }
 }
 

@@ -7,8 +7,8 @@
  *    - 参加部門（選択）の先頭が【e】→ DJ00-000001（別連番）
  *    - それ以外（動画でない）→ 対象外（空白にしない）
  *
- * 事前に「インストール型トリガー」でこの関数 onFormSubmit を
- * スプレッドシートの「フォーム送信時」に紐づけてください。
+ * 採番本体は issueReceiptNumbersOnFormSubmit_(e)。
+ * フォーム送信時のトリガーは Common.js の onFormSubmit（採番＋申込完了メール）に紐づけてください。
  */
 
 const CONFIG_SUBMIT = {
@@ -41,7 +41,7 @@ const CONFIG_SUBMIT = {
   PROP_KEY_VIDEO_E: "SEQ_VIDEO_E", // 【e】用
 };
 
-function onFormSubmit(e) {
+function issueReceiptNumbersOnFormSubmit_(e) {
   const lock = LockService.getDocumentLock();
   lock.waitLock(30 * 1000);
 

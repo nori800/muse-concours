@@ -7,15 +7,29 @@
 
 /**
  * 採番スクリプト（受付番号/動画受付番号）を先に走らせる
+ * ※ onFormSubmit は Common.js で「採番＋メール」用のエントリにも使うため、採番本体は issueReceiptNumbersOnFormSubmit_ を直呼びする。
  */
 function runReceiptNumberIssuerIfExists_(e) {
   try {
-    if (typeof onFormSubmit === "function") {
-      onFormSubmit(e);
+    if (typeof issueReceiptNumbersOnFormSubmit_ === "function") {
+      issueReceiptNumbersOnFormSubmit_(e);
       SpreadsheetApp.flush();
     }
   } catch (err) {
-    throw new Error("採番処理（onFormSubmit）の実行に失敗しました: " + err.message);
+    throw new Error("採番処理（issueReceiptNumbersOnFormSubmit_）の実行に失敗しました: " + err.message);
+  }
+}
+
+/**
+ * フォーム送信時（インストール型トリガー用の唯一のエントリ）
+ * 1) 受付番号・動画受付番号の採番
+ * 2) 申込完了メール（Form自動応答_申し込み完了.js）
+ */
+function onFormSubmit(e) {
+  issueReceiptNumbersOnFormSubmit_(e);
+  SpreadsheetApp.flush();
+  if (typeof sendApplicationCompleteEmailOnFormSubmit_ === "function") {
+    sendApplicationCompleteEmailOnFormSubmit_(e);
   }
 }
 
