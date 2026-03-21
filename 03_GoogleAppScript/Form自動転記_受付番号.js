@@ -2,13 +2,16 @@
  * フォーム送信時：
  * 1) 「フォームの回答」の末尾に「受付番号」「動画受付番号」列を（なければ）追加
  * 2) 受付番号：全回答で連番（例：MUSE-2026-000001）
- * 3) 動画受付番号：
- *    - 参加部門（選択）の先頭が【d】→ DK00-000001（別連番）
- *    - 参加部門（選択）の先頭が【e】→ DJ00-000001（別連番）
- *    - それ以外（動画でない）→ 対象外（空白にしない）
+ * 3) 動画受付番号（新仕様）：
+ *    - 構造: {年度下2桁}D{期コード}{曲種}{_00}{ランダム3桁}
+ *    - 期コード: 全国→Z, 第X期→X
+ *    - 曲種: 【d】(課題曲)→K, 【e】(自由曲)→J
+ *    - 例: 26DZK_00482, 26D7J_00031
+ *    - ランダム3桁は既存値と重複しない
+ *    - 動画でない → 「対象外」
  *
  * 採番本体は issueReceiptNumbersOnFormSubmit_(e)。
- * フォーム送信時のトリガーは Common.js の onFormSubmit（採番＋申込完了メール）に紐づけてください。
+ * トリガーは Common.js の onFormSubmit に紐づける。
  */
 
 const CONFIG_SUBMIT = {
@@ -17,28 +20,20 @@ const CONFIG_SUBMIT = {
   HEADER_RECEPTION: "受付番号",
   HEADER_VIDEO: "動画受付番号",
 
-  // 参加部門列の見出し候補（フォームの質問タイトルに合わせて調整）
   DIVISION_HEADER_CANDIDATES: ["参加部門（選択）", "参加部門"],
 
-  // 動画判定（選択肢の先頭）
   VIDEO_PREFIX_D: "【d】",
   VIDEO_PREFIX_E: "【e】",
 
-  // 動画受付番号の接頭辞
-  VIDEO_ID_PREFIX_D: "DK00",
-  VIDEO_ID_PREFIX_E: "DJ00",
-
-  // 動画でない場合に入れる表示（空白にしない）
   VIDEO_NOT_APPLICABLE: "対象外",
 
-  // 受付番号フォーマット
   RECEPTION_PREFIX: "MUSE",
-  PAD: 6, // 000001 の桁数
+  PAD: 6,
 
-  // カウンター保存キー（DocumentProperties）
   PROP_KEY_ALL: "SEQ_RECEPTION",
-  PROP_KEY_VIDEO_D: "SEQ_VIDEO_D", // 【d】用
-  PROP_KEY_VIDEO_E: "SEQ_VIDEO_E", // 【e】用
+
+  VIDEO_TERM_HEADERS_D: ["d.動画審査時期"],
+  VIDEO_TERM_HEADERS_E: ["e.動画審査時期"],
 };
 
 function issueReceiptNumbersOnFormSubmit_(e) {
@@ -52,40 +47,40 @@ function issueReceiptNumbersOnFormSubmit_(e) {
 
     const colMap = ensureHeaders_(sheet);
 
-    // 送信された行（e.range が入る想定）
     const row = e?.range?.getRow();
     if (!row || row <= 1) return;
 
-    // 既に入っていたら何もしない（再実行対策）
     const receptionCell = sheet.getRange(row, colMap.receptionCol);
     const videoCell = sheet.getRange(row, colMap.videoCol);
 
     const hasReception = String(receptionCell.getValue() || "").trim() !== "";
     const hasVideo = String(videoCell.getValue() || "").trim() !== "";
 
-    // 参加部門の値（動画かどうか判定）
     const divisionValue = colMap.divisionCol
       ? String(sheet.getRange(row, colMap.divisionCol).getValue() || "").trim()
       : "";
 
-    const videoKind = detectVideoKind_(divisionValue); // "D" | "E" | null
-
+    const videoKind = detectVideoKind_(divisionValue);
     const year = String(new Date().getFullYear());
 
-    // 受付番号（全件）
     if (!hasReception) {
       const seq = nextSeq_(CONFIG_SUBMIT.PROP_KEY_ALL);
       receptionCell.setValue(formatReceptionId_(CONFIG_SUBMIT.RECEPTION_PREFIX, year, seq));
     }
 
-    // 動画受付番号（d/eのみ採番、その他は対象外を入れる）
     if (!hasVideo) {
-      if (videoKind === "D") {
-        const seqD = nextSeq_(CONFIG_SUBMIT.PROP_KEY_VIDEO_D);
-        videoCell.setValue(formatVideoId_(CONFIG_SUBMIT.VIDEO_ID_PREFIX_D, seqD));
-      } else if (videoKind === "E") {
-        const seqE = nextSeq_(CONFIG_SUBMIT.PROP_KEY_VIDEO_E);
-        videoCell.setValue(formatVideoId_(CONFIG_SUBMIT.VIDEO_ID_PREFIX_E, seqE));
+      if (videoKind) {
+        const yearLast2 = getYearLast2ForVideoId_(ss);
+        const allHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+        const termCandidates = videoKind === "D"
+          ? CONFIG_SUBMIT.VIDEO_TERM_HEADERS_D
+          : CONFIG_SUBMIT.VIDEO_TERM_HEADERS_E;
+        const termCol = findHeaderColByCandidates_(allHeaders, termCandidates);
+        const termValue = termCol
+          ? String(sheet.getRange(row, termCol).getValue() || "").trim()
+          : "";
+        const videoId = generateVideoId_(sheet, colMap.videoCol, yearLast2, videoKind, termValue);
+        videoCell.setValue(videoId);
       } else {
         videoCell.setValue(CONFIG_SUBMIT.VIDEO_NOT_APPLICABLE);
       }
@@ -95,9 +90,91 @@ function issueReceiptNumbersOnFormSubmit_(e) {
   }
 }
 
+// === 動画受付番号 生成 ===
+
 /**
- * 末尾に「受付番号」「動画受付番号」列が無ければ追加し、列番号を返す
+ * 新仕様の動画受付番号を生成する。
+ * 形式: {年度下2桁}D{期コード}{曲種}_00{ランダム3桁}
+ *
+ * @param {Sheet} sheet 回答シート
+ * @param {number} videoCol 動画受付番号の列番号
+ * @param {string} yearLast2 年度下2桁（例: "26"）
+ * @param {string} videoKind "D"(課題曲) または "E"(自由曲)
+ * @param {string} videoTermValue 動画審査時期の値（例: "動画審査（全国）", "動画審査（第7期）"）
+ * @returns {string} 動画受付番号
  */
+function generateVideoId_(sheet, videoCol, yearLast2, videoKind, videoTermValue) {
+  const typeChar = videoKind === "D" ? "K" : "J";
+  const periodChar = parseVideoPeriod_(videoTermValue);
+  const prefix = yearLast2 + "D" + periodChar + typeChar + "_00";
+
+  const existing = collectExistingVideoSuffixes_(sheet, videoCol, prefix);
+
+  const available = [];
+  for (let i = 0; i < 1000; i++) {
+    const suffix = String(i).padStart(3, "0");
+    if (!existing.has(suffix)) {
+      available.push(suffix);
+    }
+  }
+
+  if (available.length === 0) {
+    throw new Error("動画受付番号の空き番号がありません（接頭辞: " + prefix + "）。1000件を超えました。");
+  }
+
+  const randomIndex = Math.floor(Math.random() * available.length);
+  return prefix + available[randomIndex];
+}
+
+/**
+ * 動画審査時期の値から期コードを抽出する。
+ * 「全国」→ "Z", 「第7期」→ "7"
+ */
+function parseVideoPeriod_(videoTermValue) {
+  const v = String(videoTermValue || "").trim();
+  if (!v) return "Z";
+  if (v.indexOf("全国") >= 0) return "Z";
+
+  const m = v.match(/第(\d+)期/);
+  if (m) return m[1];
+
+  const digitMatch = v.match(/(\d+)/);
+  if (digitMatch) return digitMatch[1];
+
+  return "Z";
+}
+
+/**
+ * シート上の既存動画受付番号から、指定 prefix にマッチする末尾3桁を Set で返す。
+ */
+function collectExistingVideoSuffixes_(sheet, videoCol, prefix) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return new Set();
+
+  const values = sheet.getRange(2, videoCol, lastRow - 1, 1).getValues();
+  const set = new Set();
+  for (let i = 0; i < values.length; i++) {
+    const v = String(values[i][0] || "").trim();
+    if (v.startsWith(prefix) && v.length === prefix.length + 3) {
+      set.add(v.substring(prefix.length));
+    }
+  }
+  return set;
+}
+
+/**
+ * 設定シートの「年度」から下2桁を取得する。無ければ今年の下2桁。
+ */
+function getYearLast2ForVideoId_(ss) {
+  const settingSheet = ss.getSheetByName('設定');
+  if (!settingSheet) return String(new Date().getFullYear()).slice(-2);
+  const year = getSettingValue_(settingSheet, '年度');
+  if (!year) return String(new Date().getFullYear()).slice(-2);
+  return String(year).trim().slice(-2);
+}
+
+// === ヘッダー管理 ===
+
 function ensureHeaders_(sheet) {
   const lastCol = sheet.getLastColumn();
   const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
@@ -105,7 +182,6 @@ function ensureHeaders_(sheet) {
   let receptionCol = findHeaderCol_(headers, CONFIG_SUBMIT.HEADER_RECEPTION);
   let videoCol = findHeaderCol_(headers, CONFIG_SUBMIT.HEADER_VIDEO);
 
-  // 受付番号が無い → 末尾に追加
   if (!receptionCol) {
     sheet.insertColumnAfter(sheet.getLastColumn());
     const newCol = sheet.getLastColumn();
@@ -113,7 +189,6 @@ function ensureHeaders_(sheet) {
     receptionCol = newCol;
   }
 
-  // 動画受付番号が無い → 末尾に追加
   if (!videoCol) {
     sheet.insertColumnAfter(sheet.getLastColumn());
     const newCol = sheet.getLastColumn();
@@ -121,7 +196,6 @@ function ensureHeaders_(sheet) {
     videoCol = newCol;
   }
 
-  // 参加部門列（見つからない場合もあるので optional）
   const headers2 = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   const divisionCol = findHeaderColByCandidates_(headers2, CONFIG_SUBMIT.DIVISION_HEADER_CANDIDATES);
 
@@ -130,7 +204,7 @@ function ensureHeaders_(sheet) {
 
 function findHeaderCol_(headers, target) {
   const idx = headers.findIndex(h => String(h).trim() === target);
-  return idx >= 0 ? idx + 1 : null; // 1-based
+  return idx >= 0 ? idx + 1 : null;
 }
 
 function findHeaderColByCandidates_(headers, candidates) {
@@ -141,11 +215,6 @@ function findHeaderColByCandidates_(headers, candidates) {
   return null;
 }
 
-/**
- * 参加部門の回答値から、動画種別を判定
- * - 先頭が【d】なら "D"
- * - 先頭が【e】なら "E"
- */
 function detectVideoKind_(divisionValue) {
   if (!divisionValue) return null;
   if (divisionValue.startsWith(CONFIG_SUBMIT.VIDEO_PREFIX_D)) return "D";
@@ -165,15 +234,10 @@ function formatReceptionId_(prefix, year, seq) {
   return `${prefix}-${year}-${String(seq).padStart(CONFIG_SUBMIT.PAD, "0")}`;
 }
 
-function formatVideoId_(prefix, seq) {
-  // DK00-000001 / DJ00-000001
-  return `${prefix}-${String(seq).padStart(CONFIG_SUBMIT.PAD, "0")}`;
-}
+// === バッチ処理 ===
 
 /**
- * （任意）過去行も埋めたい時に実行：
- * - 受付番号が空の行に採番
- * - 【d】【e】は動画採番、その他は「対象外」を入れる
+ * 過去行で受付番号/動画受付番号が空の行を埋める。
  */
 function backfillIds() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -189,35 +253,35 @@ function backfillIds() {
     if (lastRow <= 1) return;
 
     const year = String(new Date().getFullYear());
+    const yearLast2 = getYearLast2ForVideoId_(ss);
+    const allHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const termColD = findHeaderColByCandidates_(allHeaders, CONFIG_SUBMIT.VIDEO_TERM_HEADERS_D);
+    const termColE = findHeaderColByCandidates_(allHeaders, CONFIG_SUBMIT.VIDEO_TERM_HEADERS_E);
 
     for (let r = 2; r <= lastRow; r++) {
-      // 受付番号
       const receptionCell = sheet.getRange(r, colMap.receptionCol);
-      const reception = String(receptionCell.getValue() || "").trim();
-      if (!reception) {
+      if (!String(receptionCell.getValue() || "").trim()) {
         const seq = nextSeq_(CONFIG_SUBMIT.PROP_KEY_ALL);
         receptionCell.setValue(formatReceptionId_(CONFIG_SUBMIT.RECEPTION_PREFIX, year, seq));
       }
 
-      // 動画受付番号
+      const videoCell = sheet.getRange(r, colMap.videoCol);
+      if (String(videoCell.getValue() || "").trim()) continue;
+
       const divisionValue = colMap.divisionCol
         ? String(sheet.getRange(r, colMap.divisionCol).getValue() || "").trim()
         : "";
       const videoKind = detectVideoKind_(divisionValue);
 
-      const videoCell = sheet.getRange(r, colMap.videoCol);
-      const video = String(videoCell.getValue() || "").trim();
-
-      if (!video) {
-        if (videoKind === "D") {
-          const seqD = nextSeq_(CONFIG_SUBMIT.PROP_KEY_VIDEO_D);
-          videoCell.setValue(formatVideoId_(CONFIG_SUBMIT.VIDEO_ID_PREFIX_D, seqD));
-        } else if (videoKind === "E") {
-          const seqE = nextSeq_(CONFIG_SUBMIT.PROP_KEY_VIDEO_E);
-          videoCell.setValue(formatVideoId_(CONFIG_SUBMIT.VIDEO_ID_PREFIX_E, seqE));
-        } else {
-          videoCell.setValue(CONFIG_SUBMIT.VIDEO_NOT_APPLICABLE);
-        }
+      if (videoKind) {
+        const termCol = videoKind === "D" ? termColD : termColE;
+        const termValue = termCol
+          ? String(sheet.getRange(r, termCol).getValue() || "").trim()
+          : "";
+        const videoId = generateVideoId_(sheet, colMap.videoCol, yearLast2, videoKind, termValue);
+        videoCell.setValue(videoId);
+      } else {
+        videoCell.setValue(CONFIG_SUBMIT.VIDEO_NOT_APPLICABLE);
       }
     }
   } finally {
@@ -226,19 +290,24 @@ function backfillIds() {
 }
 
 /**
- * 採番カウンターをリセット（次回から 1 から採番）
+ * 受付番号の採番カウンターをリセット（次回から 1 から採番）。
+ * 動画受付番号はランダム方式のためリセット不要。
  */
 function resetSequences() {
   const props = PropertiesService.getDocumentProperties();
   props.deleteProperty(CONFIG_SUBMIT.PROP_KEY_ALL);
-  props.deleteProperty(CONFIG_SUBMIT.PROP_KEY_VIDEO_D);
-  props.deleteProperty(CONFIG_SUBMIT.PROP_KEY_VIDEO_E);
+  // 旧仕様の連番キーも念のため削除
+  props.deleteProperty("SEQ_VIDEO_D");
+  props.deleteProperty("SEQ_VIDEO_E");
 
-  SpreadsheetApp.getUi().alert("採番カウンターをリセットしました（次回から1から採番します）。");
+  SpreadsheetApp.getUi().alert(
+    "受付番号の採番カウンターをリセットしました（次回から1から採番します）。\n" +
+    "動画受付番号はランダム方式のためリセット不要です。"
+  );
 }
 
 /**
- * （任意）シート上の既存「受付番号」「動画受付番号」を全行クリア
+ * シート上の既存「受付番号」「動画受付番号」を全行クリア
  */
 function clearIssuedIdsOnSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

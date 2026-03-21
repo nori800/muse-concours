@@ -162,6 +162,7 @@ function exportFormItemsToSheet() {
 
 /**
  * 「設定」シートの「GoogleFormID」行からフォームIDを取得する。
+ * B列はフォームIDのみ、または編集用URL（https://docs.google.com/forms/d/.../edit）のどちらでも可。
  */
 function getFormIdFromSettings_(ss) {
   const sheet = ss.getSheetByName('設定');
@@ -171,15 +172,32 @@ function getFormIdFromSettings_(ss) {
   const data = sheet.getDataRange().getValues();
   for (let i = 0; i < data.length; i++) {
     if (String(data[i][0]).trim() === 'GoogleFormID') {
-      const id = String(data[i][1] || '').trim();
+      const raw = String(data[i][1] || '').trim();
+      if (!raw) {
+        throw new Error('設定シートの「GoogleFormID」が空です。B列にフォームのURLまたはIDを入力してください。');
+      }
+      const id = parseGoogleFormIdFromSetting_(raw);
       if (!id) {
-        throw new Error('設定シートの「GoogleFormID」が空です。B列にフォームIDを入力してください。');
+        throw new Error('設定シートの「GoogleFormID」からフォームIDを解釈できませんでした。');
       }
       return id;
     }
   }
   throw new Error(
     '設定シートに「GoogleFormID」行が見つかりません。\n' +
-    'A列に「GoogleFormID」、B列にフォームIDを入力してください。'
+    'A列に「GoogleFormID」、B列にフォームのURLまたはIDを入力してください。'
   );
+}
+
+/**
+ * 設定セルの値から Google フォームの ID を取り出す。
+ * URL（/forms/d/{id}/...）または ID のみのどちらにも対応。
+ */
+function parseGoogleFormIdFromSetting_(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/\/forms\/d\/([a-zA-Z0-9_-]+)/);
+  if (m) return m[1];
+  if (/^[a-zA-Z0-9_-]+$/.test(s)) return s;
+  return '';
 }

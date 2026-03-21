@@ -1,14 +1,15 @@
 /**
  * 年度セットアップ（コピー直後に実行）
  *
- * - 「設定」シートの GoogleFormID に formId を記録（SetupVenues と同様 setSettingValueOrAppend_）
- * - フォームの回答先を運営管理スプレッドシートに設定（冪等）
- * - 回答シート名を「フォームの回答」に正規化（増殖分は OLD_… に退避。削除はしない）
- * - onFormSubmit インストール型トリガーを1件だけ確保（冪等）
- * - 詳細は Logger.log のみ
+ * 処理順:
+ *   0) 設定シートに GoogleFormID を記録
+ *   1) フォームの回答先をこのスプレッドシートに設定
+ *   2) onFormSubmit トリガーを作成（冪等）
+ *   3) 回答用 URL を設定シートに必ず記録 → その後フォーム公開をベストエフォート
+ *   4) 回答シート名を「フォームの回答」に正規化
+ *   5) 回答シートをスプレッドシートの最後に移動
  *
  * 手動実行: メニュー「ミューズ管理」→「年度セットアップ（フォーム紐づけ・シート整理）」
- * または postCopySetup(formId, opSsId) を GAS エディタから実行（引数は実値）
  */
 
 /** 正規の回答シート名（他スクリプトの「フォームの回答」と一致させる） */
@@ -21,10 +22,8 @@ var FORM_RESPONSE_SHEET_NAME_PATTERN = /^フォームの回答(\s*\d+)?$/;
 var POST_COPY_FORM_SUBMIT_HANDLER = 'onFormSubmit';
 
 /**
- * テンプレコピー後などに呼び出す。
- *
  * @param {string} formId GoogleフォームのID
- * @param {string} opSsId 運営管理スプレッドシートのID（このスクリプトがバインド先と一致していること）
+ * @param {string} opSsId 運営管理スプレッドシートのID
  * @returns {{ success: boolean, summary: string, detail: Object }}
  */
 function postCopySetup(formId, opSsId) {
@@ -35,12 +34,9 @@ function postCopySetup(formId, opSsId) {
     errors: [],
     sheetWarnings: [],
   };
-  var logs = [];
 
   function log_(msg) {
-    var line = '[' + new Date().toISOString() + '] ' + msg;
-    Logger.log(line);
-    logs.push(line);
+    Logger.log('[' + new Date().toISOString() + '] ' + msg);
   }
 
   formId = String(formId || '').trim();
@@ -58,10 +54,8 @@ function postCopySetup(formId, opSsId) {
     ss = SpreadsheetApp.openById(opSsId);
   } catch (e1) {
     throw new Error(
-      'スプレッドシートを開けませんでした（opSsId=' +
-        opSsId +
-        '）。IDの誤り、または編集権限を確認してください。 詳細: ' +
-        e1.message
+      'スプレッドシートを開けませんでした（opSsId=' + opSsId +
+      '）。IDの誤り、または編集権限を確認してください。 詳細: ' + e1.message
     );
   }
 
@@ -70,14 +64,12 @@ function postCopySetup(formId, opSsId) {
     form = FormApp.openById(formId);
   } catch (e2) {
     throw new Error(
-      'フォームを開けませんでした（formId=' +
-        formId +
-        '）。IDの誤り、またはフォームの編集権限を確認してください。 詳細: ' +
-        e2.message
+      'フォームを開けませんでした（formId=' + formId +
+      '）。IDの誤り、またはフォームの編集権限を確認してください。 詳細: ' + e2.message
     );
   }
 
-  // --- 0) 設定シートにフォーム ID を記録（テンプレコピー後と同じ方針）
+  // --- 0) 設定シートにフォーム ID を記録
   try {
     writeCopiedFormIdToSignupSettings_(ss, formId);
     log_('設定シートの GoogleFormID に formId を記録しました。');
@@ -87,19 +79,13 @@ function postCopySetup(formId, opSsId) {
 
   // --- 1) 回答先をこのスプレッドシートに設定
   try {
-    // コピー直後のフォームは回答先が無いことがある（getDestinationId が例外を投げる）
     var destId = null;
-    try {
-      destId = form.getDestinationId();
-    } catch (_noDestErr) {
-      // 回答先が未設定 → destId = null のまま進む
-    }
+    try { destId = form.getDestinationId(); } catch (_) {}
 
     if (destId && String(destId) === opSsId) {
       detail.destinationSkipped = true;
       log_('回答先スプレッドシートは既に opSsId と一致。スキップ。');
     } else {
-      // 別のスプレッドシートに紐づいていたら一度解除
       if (destId) {
         try {
           form.removeDestination();
@@ -126,31 +112,7 @@ function postCopySetup(formId, opSsId) {
     );
   }
 
-  // リンク直後にシートが遅延生成される場合があるため短い待機＋再オープン
-  Utilities.sleep(1500);
-  try {
-    ss = SpreadsheetApp.openById(opSsId);
-  } catch (e4) {
-    log_('再オープン失敗（続行）: ' + e4.message);
-  }
-
-  // --- 2) 回答シート名の正規化 ---
-  try {
-    var normResult = normalizeFormResponseSheets_(ss);
-    detail.sheetsNormalized = normResult.actions || [];
-    detail.mergeNotes = normResult.mergeNotes || [];
-    detail.sheetWarnings = normResult.warnings || [];
-    (normResult.warnings || []).forEach(function (w) {
-      log_('警告: ' + w);
-    });
-    log_('シート正規化: ' + JSON.stringify(normResult.actions));
-  } catch (e5) {
-    var wmsg = 'シート正規化でエラー（手動確認推奨）: ' + e5.message;
-    detail.errors.push(wmsg);
-    log_(wmsg);
-  }
-
-  // --- 3) トリガー ---
+  // --- 2) トリガー（最初に確保）
   try {
     var tr = ensureOnFormSubmitTrigger_(opSsId, POST_COPY_FORM_SUBMIT_HANDLER);
     detail.triggerCreated = tr.created;
@@ -162,16 +124,77 @@ function postCopySetup(formId, opSsId) {
     log_(tmsg);
   }
 
+  // --- 3) 回答用 URL 記録（必ず先に実行）＋ 公開設定はベストエフォート
+  // setAcceptingResponses は「非公開」や組織制限フォームで例外になることがあり、
+  // 同じ try 内に URL 記録を置くと URL まで書けなくなるため処理を分離する。
+  var settingSheet = ss.getSheetByName('設定');
+  if (settingSheet) {
+    try {
+      var responseUrl = resolveFormResponseUrl_(form, formId);
+      setSettingValueOrAppend_(settingSheet, 'Form回答用URL', responseUrl);
+      log_('Form回答用URL を設定シートに記録しました: ' + responseUrl);
+    } catch (eUrl) {
+      log_('Form回答用URL の記録に失敗: ' + eUrl.message);
+    }
+  } else {
+    log_('「設定」シートが無いため Form回答用URL を記録できませんでした。');
+  }
+
+  try {
+    form.setAcceptingResponses(true);
+    log_('フォームを回答受付中に設定しました。');
+  } catch (eAccept) {
+    log_(
+      'setAcceptingResponses 失敗（続行）: ' + eAccept.message +
+      ' — フォーム編集画面で「回答を受け付ける」を手動でオンにしてください。'
+    );
+  }
+
+  try {
+    form.setRequireLogin(false);
+    log_('フォームをログイン不要（制限なし）に設定しました。');
+  } catch (eRl) {
+    log_('setRequireLogin スキップ（組織の「ログインしたユーザーに限定」等の場合は変更できません）: ' + eRl.message);
+  }
+
+  // リンク直後にシートが遅延生成される場合があるため待機＋再オープン
+  Utilities.sleep(2000);
+  try { ss = SpreadsheetApp.openById(opSsId); } catch (_) {}
+
+  // --- 4) 回答シート名の正規化
+  try {
+    var normResult = normalizeFormResponseSheets_(ss);
+    detail.sheetsNormalized = normResult.actions || [];
+    detail.mergeNotes = normResult.mergeNotes || [];
+    detail.sheetWarnings = normResult.warnings || [];
+    (normResult.warnings || []).forEach(function (w) { log_('警告: ' + w); });
+    log_('シート正規化: ' + JSON.stringify(normResult.actions));
+  } catch (e5) {
+    var wmsg = 'シート正規化でエラー（手動確認推奨）: ' + e5.message;
+    detail.errors.push(wmsg);
+    log_(wmsg);
+  }
+
+  // --- 5) フォームの回答シートを最後に移動
+  try {
+    moveFormResponseSheetToLast_(ss);
+    log_('「フォームの回答」シートを最後に移動しました。');
+  } catch (eM) {
+    log_('シート移動に失敗（続行）: ' + eM.message);
+  }
+
   var success = detail.errors.length === 0;
   var summary = success
-    ? '年度セットアップ完了（回答先・シート名・トリガー）'
-    : '年度セットアップは一部完了。要確認あり（実行ログを確認）';
+    ? '年度セットアップ完了（回答先・トリガー・シート整理）'
+    : '年度セットアップは一部完了。要確認あり';
 
-  return {
-    success: success,
-    summary: summary,
-    detail: detail,
-  };
+  summary += '\n\n【手動：フォーム公開】\n';
+  summary += '「設定」シート →「GoogleFormID」行のB列（青いリンク）をクリック\n';
+  summary += '→ フォーム編集が開く\n';
+  summary += '→ 上部「設定」（歯車）→「回答」タブ →「このフォームは回答を受け付けています」をオン\n';
+  summary += '（自動処理でオンにならない場合は上記のみお願いします）';
+
+  return { success: success, summary: summary, detail: detail };
 }
 
 /**
@@ -196,7 +219,7 @@ function runPostCopySetupFromMenu() {
     var result = postCopySetup(formId, opSsId);
     ui.alert(
       result.success ? '完了' : '完了（要確認）',
-      result.summary + '\n\n詳細は「表示」→「ログ」で確認してください。',
+      result.summary,
       ui.ButtonSet.OK
     );
   } catch (err) {
@@ -204,11 +227,8 @@ function runPostCopySetupFromMenu() {
   }
 }
 
-// --- シート正規化 ---
+// === シート正規化 ===
 
-/**
- * @returns {{ actions: Array, mergeNotes: Array, warnings: Array }}
- */
 function normalizeFormResponseSheets_(ss) {
   var actions = [];
   var mergeNotes = [];
@@ -217,10 +237,9 @@ function normalizeFormResponseSheets_(ss) {
   var matched = [];
   var sheets = ss.getSheets();
   for (var i = 0; i < sheets.length; i++) {
-    var sh = sheets[i];
-    var name = String(sh.getName() || '').trim();
+    var name = String(sheets[i].getName() || '').trim();
     if (FORM_RESPONSE_SHEET_NAME_PATTERN.test(name)) {
-      matched.push(sh);
+      matched.push(sheets[i]);
     }
   }
 
@@ -232,53 +251,32 @@ function normalizeFormResponseSheets_(ss) {
   var canonical = null;
   var nonCanonical = [];
   for (var j = 0; j < matched.length; j++) {
-    var m = matched[j];
-    if (m.getName().trim() === CANONICAL_FORM_RESPONSE_SHEET_NAME) {
-      canonical = m;
+    if (matched[j].getName().trim() === CANONICAL_FORM_RESPONSE_SHEET_NAME) {
+      canonical = matched[j];
     } else {
-      nonCanonical.push(m);
+      nonCanonical.push(matched[j]);
     }
   }
 
-  if (canonical) {
-    for (var k = 0; k < nonCanonical.length; k++) {
-      var extra = nonCanonical[k];
-      var oldName = extra.getName();
-      var mergeResult = tryMergeFormResponseSheets_(canonical, extra);
-      if (mergeResult.headerMismatch) {
-        mergeNotes.push(oldName + ': ヘッダー不一致のため統合せず退避');
-      } else if (mergeResult.rows > 0) {
-        mergeNotes.push(oldName + ': ' + mergeResult.rows + '行を「' + CANONICAL_FORM_RESPONSE_SHEET_NAME + '」に追記');
-      }
-      renameSheetToOld_(extra, oldName);
-      actions.push({ type: 'renamed_to_old', from: oldName, merge: mergeResult });
-    }
-    return { actions: actions, mergeNotes: mergeNotes, warnings: warnings };
+  if (!canonical && nonCanonical.length > 0) {
+    sortFormResponseSheetsBySuffix_(nonCanonical);
+    canonical = nonCanonical.shift();
+    var oldMainName = canonical.getName();
+    canonical.setName(CANONICAL_FORM_RESPONSE_SHEET_NAME);
+    actions.push({ type: 'renamed_to_canonical', from: oldMainName });
   }
 
-  // 正規名のシートが無い → 1枚だけなら名称変更、複数なら先頭を正規名にし残りを退避
-  if (nonCanonical.length === 0) {
-    return { actions: actions, mergeNotes: mergeNotes, warnings: warnings };
-  }
-
-  sortFormResponseSheetsBySuffix_(nonCanonical);
-  var main = nonCanonical[0];
-  var oldMainName = main.getName();
-  main.setName(CANONICAL_FORM_RESPONSE_SHEET_NAME);
-  actions.push({ type: 'renamed_to_canonical', from: oldMainName });
-  canonical = main;
-
-  for (var n = 1; n < nonCanonical.length; n++) {
-    var ex = nonCanonical[n];
-    var on = ex.getName();
-    var mr = tryMergeFormResponseSheets_(canonical, ex);
-    if (mr.headerMismatch) {
-      mergeNotes.push(on + ': ヘッダー不一致のため統合せず退避');
-    } else if (mr.rows > 0) {
-      mergeNotes.push(on + ': ' + mr.rows + '行を「' + CANONICAL_FORM_RESPONSE_SHEET_NAME + '」に追記');
+  for (var k = 0; k < nonCanonical.length; k++) {
+    var extra = nonCanonical[k];
+    var oldName = extra.getName();
+    var mergeResult = tryMergeFormResponseSheets_(canonical, extra);
+    if (mergeResult.headerMismatch) {
+      mergeNotes.push(oldName + ': ヘッダー不一致のため統合せず退避');
+    } else if (mergeResult.rows > 0) {
+      mergeNotes.push(oldName + ': ' + mergeResult.rows + '行を「' + CANONICAL_FORM_RESPONSE_SHEET_NAME + '」に追記');
     }
-    renameSheetToOld_(ex, on);
-    actions.push({ type: 'renamed_to_old', from: on, merge: mr });
+    renameSheetToOld_(extra, oldName);
+    actions.push({ type: 'renamed_to_old', from: oldName, merge: mergeResult });
   }
 
   return { actions: actions, mergeNotes: mergeNotes, warnings: warnings };
@@ -289,17 +287,15 @@ function sortFormResponseSheetsBySuffix_(sheetArr) {
     var na = parseFormResponseSuffix_(a.getName());
     var nb = parseFormResponseSuffix_(b.getName());
     if (na === null && nb === null) return 0;
-    if (na === null) return 1;
-    if (nb === null) return -1;
+    if (na === null) return -1;
+    if (nb === null) return 1;
     return na - nb;
   });
 }
 
-/** 「フォームの回答 12」→ 12。無ければ null */
 function parseFormResponseSuffix_(name) {
   var m = String(name || '').trim().match(/^フォームの回答\s*(\d+)$/);
-  if (m) return parseInt(m[1], 10);
-  return null;
+  return m ? parseInt(m[1], 10) : null;
 }
 
 function tryMergeFormResponseSheets_(primary, secondary) {
@@ -308,12 +304,9 @@ function tryMergeFormResponseSheets_(primary, secondary) {
     return { merged: true, rows: 0, headerMismatch: false };
   }
 
-  var lcP = primary.getLastColumn();
-  var lcS = secondary.getLastColumn();
-  if (lcP < 1) lcP = 1;
-  if (lcS < 1) lcS = 1;
+  var lcP = Math.max(primary.getLastColumn(), 1);
+  var lcS = Math.max(secondary.getLastColumn(), 1);
 
-  var maxCol = Math.max(lcP, lcS);
   var h1 = primary.getRange(1, 1, 1, lcP).getValues()[0];
   var h2 = secondary.getRange(1, 1, 1, lcS).getValues()[0];
 
@@ -321,7 +314,8 @@ function tryMergeFormResponseSheets_(primary, secondary) {
     return { merged: false, rows: 0, headerMismatch: true };
   }
 
-  var data = secondary.getRange(2, 1, lr, lcS).getValues();
+  var dataRows = lr - 1;
+  var data = secondary.getRange(2, 1, dataRows, lcS).getValues();
   var destRow = primary.getLastRow() + 1;
   primary.getRange(destRow, 1, data.length, lcS).setValues(data);
   return { merged: true, rows: data.length, headerMismatch: false };
@@ -350,11 +344,18 @@ function renameSheetToOld_(sheet, originalName) {
   sheet.setName(newName);
 }
 
-// --- トリガー ---
+// === シート移動 ===
 
-/**
- * @returns {{ created: boolean }}
- */
+function moveFormResponseSheetToLast_(ss) {
+  var sheet = ss.getSheetByName(CANONICAL_FORM_RESPONSE_SHEET_NAME);
+  if (!sheet) return;
+  var totalSheets = ss.getSheets().length;
+  ss.setActiveSheet(sheet);
+  ss.moveActiveSheet(totalSheets);
+}
+
+// === トリガー ===
+
 function ensureOnFormSubmitTrigger_(opSsId, handlerName) {
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
@@ -370,3 +371,17 @@ function ensureOnFormSubmitTrigger_(opSsId, handlerName) {
   return { created: true };
 }
 
+/**
+ * 回答者が入力するフォームの URL。
+ * Form#getPublishedUrl() を優先（通常は /forms/d/{id}/viewform の短い形式）。
+ * 非公開状態などで取得できない場合は formId から組み立てる。
+ */
+function resolveFormResponseUrl_(form, formId) {
+  try {
+    var u = form.getPublishedUrl();
+    if (u && String(u).trim()) {
+      return String(u).trim();
+    }
+  } catch (_) {}
+  return 'https://docs.google.com/forms/d/' + formId + '/viewform';
+}

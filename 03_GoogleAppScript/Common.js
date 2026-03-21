@@ -21,16 +21,44 @@ function runReceiptNumberIssuerIfExists_(e) {
 }
 
 /**
- * フォーム送信時（インストール型トリガー用の唯一のエントリ）
- * 1) 受付番号・動画受付番号の採番
- * 2) 申込完了メール（Form自動応答_申し込み完了.js）
+ * フォーム送信時（インストール型トリガーの唯一のエントリ）
+ *
+ * GAS のドキュメントロックは同一実行内では再入可能（再取得はno-op）のため、
+ * 各転記関数が内部で取得するロックは問題なく動作する。
+ *
+ * 実行順:
+ *   1) 受付番号・動画受付番号の採番
+ *   2) 名簿｜生徒 へ転記
+ *   3) 名簿｜指導者 へ転記
+ *   4) 入金確認 へ転記
+ *   5) 申込完了メール送信
  */
 function onFormSubmit(e) {
+  // 1) 採番（他の転記関数の前に必ず実行）
   issueReceiptNumbersOnFormSubmit_(e);
   SpreadsheetApp.flush();
-  if (typeof sendApplicationCompleteEmailOnFormSubmit_ === "function") {
-    sendApplicationCompleteEmailOnFormSubmit_(e);
-  }
+
+  // 2) 名簿｜生徒
+  try {
+    if (typeof onFormSubmitToStudentRoster === "function") onFormSubmitToStudentRoster(e);
+  } catch (err) { Logger.log("名簿｜生徒 転記エラー: " + err.message); }
+
+  // 3) 名簿｜指導者
+  try {
+    if (typeof onFormSubmitToTeacherRoster === "function") onFormSubmitToTeacherRoster(e);
+  } catch (err) { Logger.log("名簿｜指導者 転記エラー: " + err.message); }
+
+  // 4) 入金確認
+  try {
+    if (typeof onFormSubmitToPaymentSheet === "function") onFormSubmitToPaymentSheet(e);
+  } catch (err) { Logger.log("入金確認 転記エラー: " + err.message); }
+
+  // 5) 申込完了メール（データ処理完了後に送信）
+  try {
+    if (typeof sendApplicationCompleteEmailOnFormSubmit_ === "function") {
+      sendApplicationCompleteEmailOnFormSubmit_(e);
+    }
+  } catch (err) { Logger.log("自動応答メール送信エラー: " + err.message); }
 }
 
 /**

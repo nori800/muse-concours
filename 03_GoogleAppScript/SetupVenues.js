@@ -352,21 +352,23 @@ function setSettingValueOrAppend_(sheet, key, value) {
 }
 
 /**
- * 00_申し込み管理シートの「設定」に、コピーした Google フォームの ID を B 列へ記録する。
- * A 列キーは Form項目取得の getFormIdFromSettings_ と同じ「GoogleFormID」。
- * （「50_申込完了｜自動応答メール本文ファイルID」はメール本文用 Google ドキュメント ID 用のため、
- *   フォーム ID はここには書かない。ドキュメント ID はコピーした本文ファイルの ID を手動または別処理で B 列へ。）
+ * 00_申し込み管理シートの「設定」に、コピーした Google フォームの編集用 URL を B 列へ記録する。
+ * （クリックでフォーム編集が開き、公開設定に進みやすい）
+ * getFormIdFromSettings_ は parseGoogleFormIdFromSetting_ で URL から ID を復元する。
  *
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss 申し込み管理スプレッドシート
  * @param {string} formId フォーム ID
  */
 function writeCopiedFormIdToSignupSettings_(ss, formId) {
+  var id = String(formId || '').trim();
+  if (!id) return;
   var sheet = ss.getSheetByName('設定');
   if (!sheet) {
     Logger.log('writeCopiedFormIdToSignupSettings_: 「設定」シートがありません。');
     return;
   }
-  setSettingValueOrAppend_(sheet, 'GoogleFormID', String(formId || '').trim());
+  var editUrl = 'https://docs.google.com/forms/d/' + id + '/edit';
+  setSettingValueOrAppend_(sheet, 'GoogleFormID', editUrl);
 }
 
 /**
