@@ -11,5 +11,7 @@ function onOpen() {
 
   ui.createMenu('ミューズ管理')
     .addItem('全会場を一括セットアップ', 'setupAllVenues')
+    .addSeparator()
+    .addItem('年度セットアップ（フォーム紐づけ・シート整理）', 'runPostCopySetupFromMenu')
     .addToUi();
 }

@@ -7,7 +7,7 @@
  */
 
 const CONFIG_TEACHER_ROSTER_V2 = {
-  SRC_SHEET_NAME: "フォームの回答 1",
+  SRC_SHEET_NAME: "フォームの回答",
   DST_SHEET_NAME: "名簿｜指導者",
 
   // 判定

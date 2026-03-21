@@ -21,7 +21,7 @@
  */
 
 const CONFIG_PAYMENT_SHEET = {
-  SRC_SHEET_NAME: "フォームの回答 1",
+  SRC_SHEET_NAME: "フォームの回答",
   DST_SHEET_NAME: "入金確認",
   HEADER_ROW: 5,
   START_COL: 1, // A列

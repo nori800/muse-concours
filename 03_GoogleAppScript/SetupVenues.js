@@ -332,6 +332,44 @@ function setSettingValue_(sheet, key, value) {
 }
 
 /**
+ * 設定シート（A列=キー, B列=値）。キーがあれば B を更新、なければ行を追加する。
+ * setSettingValue_ と同じ運用方針で、テンプレコピー直後にキー行が未作成の場合に使う。
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet 設定シート
+ * @param {string} key A列のキー名
+ * @param {*} value B列に書く値
+ */
+function setSettingValueOrAppend_(sheet, key, value) {
+  var lastRow = sheet.getLastRow();
+  var data = lastRow >= 1 ? sheet.getRange(1, 1, lastRow, 2).getValues() : [];
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][0] || '').trim() === key) {
+      sheet.getRange(i + 1, 2).setValue(value);
+      return;
+    }
+  }
+  sheet.appendRow([key, value]);
+}
+
+/**
+ * 00_申し込み管理シートの「設定」に、コピーした Google フォームの ID を B 列へ記録する。
+ * A 列キーは Form項目取得の getFormIdFromSettings_ と同じ「GoogleFormID」。
+ * （「50_申込完了｜自動応答メール本文ファイルID」はメール本文用 Google ドキュメント ID 用のため、
+ *   フォーム ID はここには書かない。ドキュメント ID はコピーした本文ファイルの ID を手動または別処理で B 列へ。）
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss 申し込み管理スプレッドシート
+ * @param {string} formId フォーム ID
+ */
+function writeCopiedFormIdToSignupSettings_(ss, formId) {
+  var sheet = ss.getSheetByName('設定');
+  if (!sheet) {
+    Logger.log('writeCopiedFormIdToSignupSettings_: 「設定」シートがありません。');
+    return;
+  }
+  setSettingValueOrAppend_(sheet, 'GoogleFormID', String(formId || '').trim());
+}
+
+/**
  * 親フォルダ内に指定名のサブフォルダを取得する。
  * 存在しなければ新規作成する。
  *

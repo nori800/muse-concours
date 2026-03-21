@@ -7,7 +7,7 @@
  */
 
 const CONFIG_STUDENT_ROSTER = {
-  SRC_SHEET_NAME: "フォームの回答 1",
+  SRC_SHEET_NAME: "フォームの回答",
   DST_SHEET_NAME: "名簿｜生徒",
 
   // 名簿ヘッダー（固定）

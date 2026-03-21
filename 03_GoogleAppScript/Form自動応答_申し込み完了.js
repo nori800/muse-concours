@@ -5,9 +5,15 @@
 function sendApplicationCompleteEmailOnFormSubmit_(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const settingSheet = ss.getSheetByName('設定');
-  
-    const docId = settingSheet.getRange('B7').getValue();
-    const subject = settingSheet.getRange('B8').getValue();
+    if (!settingSheet) {
+      throw new Error('「設定」シートが見つかりません。');
+    }
+
+    // A列キー優先（00_申し込み管理シートの設定）、無ければ従来の B7/B8
+    let docId = getSettingValue_(settingSheet, '50_申込完了｜自動応答メール本文ファイルID');
+    if (!docId) docId = String(settingSheet.getRange('B7').getValue() || '').trim();
+    let subject = getSettingValue_(settingSheet, '自動応答メール件名（申し込み時）');
+    if (!subject) subject = String(settingSheet.getRange('B8').getValue() || '').trim();
   
     const values = buildMergedValuesForEmail_(e);
   
