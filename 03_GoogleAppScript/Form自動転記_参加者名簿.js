@@ -334,6 +334,8 @@ function onFormSubmitToStudentRoster(e) {
 
     const phoneColIndex = 5;
     const zipColIndex = 17;
+    const durationColIndex =
+      CONFIG_STUDENT_ROSTER.DST_HEADERS.indexOf("演奏時間") + 1;
     if (typeof trySetRangePlainTextFormatBestEffort_ === "function") {
       trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, phoneColIndex));
       trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, zipColIndex));
@@ -347,6 +349,14 @@ function onFormSubmitToStudentRoster(e) {
         formSubmitTraceLog_("名簿|生徒", "setValues 失敗（型付き列の可能性）: " + writeErr.message, writeErr.stack || null);
       }
       throw writeErr;
+    }
+    if (
+      durationColIndex >= 1 &&
+      typeof trySetRangeDurationMinuteSecondFormatBestEffort_ === "function"
+    ) {
+      trySetRangeDurationMinuteSecondFormatBestEffort_(
+        dst.getRange(nextRow, durationColIndex)
+      );
     }
     if (typeof formSubmitTraceLog_ === "function") {
       formSubmitTraceLog_("名簿|生徒", "追記完了（flush済み）", { nextRow: nextRow, reception: reception, blockKey: blockKey });

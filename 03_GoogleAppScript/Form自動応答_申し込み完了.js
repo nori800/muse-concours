@@ -44,9 +44,9 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
   }
 
   /**
-   * e.namedValues に加え、採番でシートに書き込まれた「受付番号」「動画受付番号」をマージする。
-   * 一次「フォームの回答」に届く送信では採番列が無い／空のため、Form回答_正本の行を
-   * resolveCanonicalSourceRowForFollowup_ で解決してから読む。
+   * e.namedValues に加え、正本行のセルをマージする。
+   * 一次回答では namedValues のキーが h.i 等のフォーム列名のままだが、メールの参加内容は
+   * 正本の a.〜e.（マッピング後）を参照するため、正本1行分を上書きマージして揃える。
    */
   function buildMergedValuesForEmail_(e) {
     const named = {};
@@ -57,7 +57,6 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
         }
       }
     }
-    const overlayKeys = ['受付番号', '動画受付番号'];
 
     var sheet = null;
     var row = null;
@@ -80,14 +79,30 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
     if (!lastCol) return named;
     const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
     const rowVals = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
-    headers.forEach((h, i) => {
-      const key = String(h || '').trim();
-      if (!key || overlayKeys.indexOf(key) === -1) return;
-      const v = rowVals[i];
-      if (v !== '' && v !== null && v !== undefined) {
-        named[key] = [String(v).trim()];
+    var tz = null;
+    try {
+      tz = Session.getScriptTimeZone();
+    } catch (tzErr) {
+      tz = 'Asia/Tokyo';
+    }
+
+    for (var i = 0; i < lastCol && i < headers.length; i++) {
+      var key = String(headers[i] || '').trim();
+      if (!key) continue;
+      var v = rowVals[i];
+      if (v === '' || v === null || v === undefined) continue;
+
+      var cellStr = '';
+      if (key.indexOf('演奏時間') >= 0 && typeof durationLikeToDisplayString_ === 'function') {
+        cellStr = durationLikeToDisplayString_(v);
+      } else if (v instanceof Date) {
+        cellStr = Utilities.formatDate(v, tz, 'yyyy/MM/dd HH:mm:ss');
+      } else {
+        cellStr = String(v).trim();
       }
-    });
+      if (!cellStr) continue;
+      named[key] = [cellStr];
+    }
     return named;
   }
   
@@ -109,7 +124,6 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
     addLineIfValue_(lines, '郵便番号', getValue_(values, '郵便番号（ハイフンなし・7桁）'));
     addLineIfValue_(lines, '住所', getValue_(values, '住所（都道府県から）'));
     addLineIfValue_(lines, 'メールアドレス', getValue_(values, 'メールアドレス'));
-    addLineIfValue_(lines, '審査部門', getValue_(values, '参加部門（選択）'));
   
     return lines.join('\n');
   }
@@ -217,7 +231,6 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
       if (!hasAnyValue_(values, def.checkFields)) return;
   
       const lines = [];
-      lines.push('【' + def.title + '】');
   
       def.fields.forEach(field => {
         const label = field[0];
@@ -242,7 +255,19 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
       blocks.push(lines.join('\n'));
     });
   
-    return blocks.length ? blocks.join('\n\n') : '参加内容はありません。';
+    const parts = [];
+    const divisionForMail = stripDivisionBracketPrefix_(
+      getValue_(values, '参加部門（選択）')
+    );
+    if (divisionForMail) {
+      parts.push('審査部門：' + divisionForMail);
+    }
+    if (blocks.length) {
+      parts.push(blocks.join('\n\n'));
+    } else {
+      parts.push('参加内容はありません。');
+    }
+    return parts.join('\n\n');
   }
   
   function buildMovieNoLine_(values) {
@@ -270,4 +295,13 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
   
   function escapeRegExp_(text) {
     return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /**
+   * 参加部門の先頭 【a】〜【i】 等をメール表示から除く
+   */
+  function stripDivisionBracketPrefix_(text) {
+    return String(text || '')
+      .trim()
+      .replace(/^【[A-Za-z0-9]+】\s*/, '');
   }

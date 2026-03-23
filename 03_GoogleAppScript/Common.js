@@ -37,6 +37,20 @@ function trySetRangePlainTextFormatBestEffort_(range) {
 }
 
 /**
+ * 演奏時間セル用。日の端数（秒/86400）を [m]:ss で見せる。型付き列では失敗しうる。
+ * @param {GoogleAppsScript.Spreadsheet.Range} range
+ */
+function trySetRangeDurationMinuteSecondFormatBestEffort_(range) {
+  try {
+    range.setNumberFormat("[m]:ss");
+  } catch (err) {
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("format", "setNumberFormat([m]:ss) をスキップ: " + err.message, null);
+    }
+  }
+}
+
+/**
  * 採番スクリプト（受付番号/動画受付番号）を先に走らせる
  * ※ onFormSubmit は Common.js で「採番＋メール」用のエントリにも使うため、採番本体は issueReceiptNumbersOnFormSubmit_ を直呼びする。
  */
@@ -200,7 +214,14 @@ function getDurationValueByCandidates_(sheet, row, headerMap, candidates, requir
   const dv = String(range.getDisplayValue() || "").trim();
   var fromDisplay = parseDurationDisplayStringToTotalSeconds_(dv);
   if (fromDisplay !== null) return formatTotalSecondsAsMinuteSecond_(fromDisplay);
-  return stringifySheetValue_(range.getValue());
+  var raw = range.getValue();
+  if (typeof raw === "number" && raw >= 0 && raw < 1 && raw === raw) {
+    return formatTotalSecondsAsMinuteSecond_(Math.round(raw * 86400));
+  }
+  if (typeof raw === "number" && raw >= 1 && raw === Math.floor(raw) && raw < 864000) {
+    return formatTotalSecondsAsMinuteSecond_(Math.floor(raw));
+  }
+  return stringifySheetValue_(raw);
 }
 
 /**
@@ -249,17 +270,31 @@ function parseDurationDisplayStringToTotalSeconds_(s) {
 }
 
 /**
- * 演奏時間など「分:秒」相当の値を表示用文字列にする（読み取り用）。
- * シートが時刻型で Date になっている場合は 1899/1900 基準。
- * 注意: 「0:40」が 0時間40分0秒として格納されると従来は40分相当になるため、
- * 時・秒が0で分のみのときは運用上「分:秒」の秒が分欄に誤格納されたものとして補正する。
+ * 演奏時間を総秒数に統一する（書き込み・読み取りの共通土台）。
+ * 数値は「日の端数」（秒/86400）または総秒の整数として解釈する。
+ * @param {*} v
+ * @return {number|null}
  */
-function durationLikeToDisplayString_(v) {
-  if (v === null || v === undefined) return "";
+function durationLikeToTotalSeconds_(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "number" && !isNaN(v)) {
+    if (v >= 0 && v < 1) return Math.round(v * 86400);
+    if (v >= 1 && v === Math.floor(v) && v < 864000) return Math.floor(v);
+    return null;
+  }
   if (typeof v === "string") {
-    var parsed = parseDurationDisplayStringToTotalSeconds_(v);
-    if (parsed !== null) return formatTotalSecondsAsMinuteSecond_(parsed);
-    return v.trim();
+    var t = String(v).trim();
+    if (!t) return null;
+    if (t.charAt(0) === "'") t = t.substring(1).trim();
+    var p = parseDurationDisplayStringToTotalSeconds_(t);
+    if (p !== null) return p;
+    var loose = /^(\d{1,4}):(\d{1,2})$/.exec(t);
+    if (loose) {
+      var M = parseInt(loose[1], 10);
+      var S = parseInt(loose[2], 10);
+      if (S < 60) return M * 60 + S;
+    }
+    return null;
   }
   if (v instanceof Date) {
     var y = v.getFullYear();
@@ -267,30 +302,64 @@ function durationLikeToDisplayString_(v) {
       var h = v.getHours();
       var m = v.getMinutes();
       var sec = v.getSeconds();
-      var totalSec;
       if (h === 0 && sec === 0) {
-        if (m === 0) totalSec = 0;
-        else if (m === 1) totalSec = 60;
-        else if (m >= 2 && m <= 59) totalSec = m;
-        else totalSec = m * 60;
-      } else {
-        totalSec = h * 3600 + m * 60 + sec;
+        if (m === 0) return 0;
+        if (m === 1) return 60;
+        if (m >= 2 && m <= 59) return m;
+        return m * 60;
       }
-      return formatTotalSecondsAsMinuteSecond_(totalSec);
+      return h * 3600 + m * 60 + sec;
     }
+  }
+  return null;
+}
+
+/**
+ * 演奏時間など「分:秒」相当の値を表示用文字列にする（読み取り用）。
+ * シートが時刻型で Date になっている場合は 1899/1900 基準。
+ * 注意: 「0:40」が 0時間40分0秒として格納されると従来は40分相当になるため、
+ * 時・秒が0で分のみのときは運用上「分:秒」の秒が分欄に誤格納されたものとして補正する。
+ */
+function durationLikeToDisplayString_(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "number" && !isNaN(v)) {
+    if (v >= 0 && v < 1) return formatTotalSecondsAsMinuteSecond_(Math.round(v * 86400));
+    if (v >= 1 && v === Math.floor(v) && v < 864000) {
+      return formatTotalSecondsAsMinuteSecond_(Math.floor(v));
+    }
+  }
+  if (typeof v === "string") {
+    var parsed = parseDurationDisplayStringToTotalSeconds_(v);
+    if (parsed !== null) return formatTotalSecondsAsMinuteSecond_(parsed);
+    return v.trim();
+  }
+  if (v instanceof Date) {
+    var tsDate = durationLikeToTotalSeconds_(v);
+    if (tsDate !== null) return formatTotalSecondsAsMinuteSecond_(tsDate);
   }
   return String(v).trim();
 }
 
 /**
- * setValues 用：「1:00」がシートで時刻扱いされ 1:00:00 と表示されるのを防ぐ。
- * 分:秒形式に見える文字列は先頭に ' を付けてプレーンテキストとして書く（画面上は 1:00 のまま）。
+ * setValues 用：演奏時間を「日の端数」（秒/86400）の数値で書き、表示は [m]:ss に任せる。
+ * 先頭 ' のテキストは下流（数式・別処理）で詰まりやすいため使わない。
+ * 「該当なし」など数値化できない文言はそのまま文字列で返す。
  */
 function durationLikeValueForSheetWrite_(v) {
-  var s = durationLikeToDisplayString_(v);
-  if (!s) return "";
-  if (/^\d+:\d{1,2}$/.test(s)) return "'" + s;
-  return s;
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") {
+    var sRaw = v.trim();
+    if (!sRaw) return "";
+    var t = sRaw.charAt(0) === "'" ? sRaw.substring(1).trim() : sRaw;
+    if (t !== "" && !/^[\d':.\s\-]+$/.test(t)) {
+      return sRaw;
+    }
+  }
+  var secs = durationLikeToTotalSeconds_(v);
+  if (secs !== null && secs >= 0 && secs < 864000) {
+    return secs / 86400;
+  }
+  return durationLikeToDisplayString_(v);
 }
 
 /**

@@ -220,6 +220,7 @@ function syncFormSubmitRowToCanonicalSheet_(e) {
     var n = FORM_CANONICAL_HEADERS.length;
     canonSheet.getRange(srcRow, 1, srcRow, n).setValues([rowVals]);
     applyTextFormatToPhoneColumnsOnRow_(canonSheet, srcRow);
+    applyDurationFormatToCanonicalRow_(canonSheet, srcRow);
     var r2 = { sheet: canonSheet, row: srcRow };
     registerCanonicalRowForSubmit_(e, r2.sheet, r2.row);
     return r2;
@@ -228,6 +229,7 @@ function syncFormSubmitRowToCanonicalSheet_(e) {
   canonSheet.appendRow(rowVals);
   var appendedRow = canonSheet.getLastRow();
   applyTextFormatToPhoneColumnsOnRow_(canonSheet, appendedRow);
+  applyDurationFormatToCanonicalRow_(canonSheet, appendedRow);
   var r3 = { sheet: canonSheet, row: appendedRow };
   registerCanonicalRowForSubmit_(e, r3.sheet, r3.row);
   return r3;
@@ -297,7 +299,24 @@ function buildCanonicalRowFromNewForm_(sourceHeaders, sourceRow) {
 }
 
 /**
- * 正本の「演奏時間」列を setValues 時に時刻型にならないよう ' 付きテキストにする
+ * 正本1行の「演奏時間」列に [m]:ss 表示形式を付ける（値は durationLikeValueForSheetWrite_ の日端数数値）
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
+ * @param {number} row 1-based
+ */
+function applyDurationFormatToCanonicalRow_(sheet, row) {
+  if (typeof trySetRangeDurationMinuteSecondFormatBestEffort_ !== "function") return;
+  var lastCol = sheet.getLastColumn();
+  if (lastCol < 1 || row < 1) return;
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  for (var c = 0; c < headers.length; c++) {
+    if (String(headers[c] || "").indexOf("演奏時間") >= 0) {
+      trySetRangeDurationMinuteSecondFormatBestEffort_(sheet.getRange(row, c + 1));
+    }
+  }
+}
+
+/**
+ * 正本の「演奏時間」列を日の端数（秒/86400）で書く（下流でテキスト ' による詰まりを避ける）
  * @param {any[]} out
  */
 function applyDurationLikePlainTextForCanonicalRow_(out) {
