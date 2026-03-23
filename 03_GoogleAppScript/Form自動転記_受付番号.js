@@ -1,6 +1,7 @@
 /**
  * フォーム送信時：
- * 1) 「フォームの回答」の末尾に「受付番号」「動画受付番号」列を（なければ）追加
+ * 1) 正本「Form回答_正本」の末尾に「受付番号」「動画受付番号」列を（なければ）追加
+ *    ※一次回答→正本の転記は Form回答_マッピング.js の syncFormSubmitRowToCanonicalSheet_ が先行
  * 2) 受付番号：全回答で連番（例：MUSE-2026-000001）
  * 3) 動画受付番号（新仕様）：
  *    - 構造: {年度下2桁}D{期コード}{曲種}{_00}{ランダム3桁}
@@ -15,7 +16,8 @@
  */
 
 const CONFIG_SUBMIT = {
-  SHEET_NAME: "フォームの回答",
+  /** 採番対象は正本（Form回答_マッピング.FORM_CANONICAL_SHEET_NAME と一致させる） */
+  SHEET_NAME: "Form回答_正本",
 
   HEADER_RECEPTION: "受付番号",
   HEADER_VIDEO: "動画受付番号",
@@ -36,19 +38,48 @@ const CONFIG_SUBMIT = {
   VIDEO_TERM_HEADERS_E: ["e.動画審査時期"],
 };
 
+/**
+ * 同一トリガー実行内で、同一回答行に対する「一次→正本」同期を複数回走らせない
+ * （過去は名簿・入金が採番を再呼び出しして appendRow が4重になっていた）
+ */
+var receiptSyncCacheForSubmit_ = null;
+
 function issueReceiptNumbersOnFormSubmit_(e) {
   const lock = LockService.getDocumentLock();
   lock.waitLock(30 * 1000);
 
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(CONFIG_SUBMIT.SHEET_NAME);
-    if (!sheet) throw new Error(`シート「${CONFIG_SUBMIT.SHEET_NAME}」が見つかりません。`);
+    let sheet;
+    let row;
+
+    if (typeof syncFormSubmitRowToCanonicalSheet_ === "function") {
+      const range = e && e.range;
+      if (!range) return;
+      const cacheKey =
+        typeof getFormSubmitSourceRowCacheKey_ === "function"
+          ? getFormSubmitSourceRowCacheKey_(e)
+          : String(range.getSheet().getSheetId()) + ":" + String(range.getRow());
+      if (!cacheKey) return;
+      if (receiptSyncCacheForSubmit_ && receiptSyncCacheForSubmit_.key === cacheKey) {
+        sheet = receiptSyncCacheForSubmit_.sheet;
+        row = receiptSyncCacheForSubmit_.row;
+      } else {
+        const resolved = syncFormSubmitRowToCanonicalSheet_(e);
+        if (!resolved || !resolved.sheet) return;
+        sheet = resolved.sheet;
+        row = resolved.row;
+        receiptSyncCacheForSubmit_ = { key: cacheKey, sheet, row };
+      }
+    } else {
+      sheet = ss.getSheetByName(CONFIG_SUBMIT.SHEET_NAME);
+      if (!sheet) throw new Error(`シート「${CONFIG_SUBMIT.SHEET_NAME}」が見つかりません。`);
+      row = e?.range?.getRow();
+    }
+
+    if (!row || row <= 1) return;
 
     const colMap = ensureHeaders_(sheet);
-
-    const row = e?.range?.getRow();
-    if (!row || row <= 1) return;
 
     const receptionCell = sheet.getRange(row, colMap.receptionCol);
     const videoCell = sheet.getRange(row, colMap.videoCol);

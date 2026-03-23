@@ -1,13 +1,11 @@
 /**
  * 指導者（代理申込）のみ「名簿｜指導者」へ転記
- * 
- * 修正内容：
- * - 共通関数（Common.js）を利用し、引数で設定を渡す形式に変更
- * - 同名ヘルパー関数の競合による「名簿｜生徒」への誤転記を防止
+ *
+ * 元データ：正本「Form回答_正本」（resolveCanonicalSourceRowForFollowup_）
  */
 
 const CONFIG_TEACHER_ROSTER_V2 = {
-  SRC_SHEET_NAME: "フォームの回答",
+  SRC_SHEET_NAME: "Form回答_正本",
   DST_SHEET_NAME: "名簿｜指導者",
 
   // 判定
@@ -54,14 +52,44 @@ function onFormSubmitToTeacherRoster(e) {
   lock.waitLock(30 * 1000);
 
   try {
-    // ① 先に採番（受付番号/動画受付番号）を確実に入れる
-    runReceiptNumberIssuerIfExists_(e);
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("名簿|指導者", "開始", {
+        evSheet: e && e.range ? e.range.getSheet().getName() : null,
+        evRow: e && e.range ? e.range.getRow() : null,
+      });
+    }
+
+    // 採番は Common.js の onFormSubmit で先に実行済み（ここで再実行すると正本へ同一行が重複する）
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const src = ss.getSheetByName(CONFIG_TEACHER_ROSTER_V2.SRC_SHEET_NAME);
-    if (!src) throw new Error(`元シート「${CONFIG_TEACHER_ROSTER_V2.SRC_SHEET_NAME}」が見つかりません。`);
+    const resolved =
+      typeof resolveCanonicalSourceRowForFollowup_ === "function"
+        ? resolveCanonicalSourceRowForFollowup_(e)
+        : null;
 
-    const row = e?.range?.getRow();
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("名簿|指導者", "resolveCanonicalSourceRowForFollowup_", {
+        hit: !!(resolved && resolved.sheet && resolved.row),
+        canonRow: resolved ? resolved.row : null,
+        canonSheet: resolved && resolved.sheet ? resolved.sheet.getName() : null,
+      });
+    }
+
+    let src;
+    let row;
+    if (resolved && resolved.sheet && resolved.row) {
+      src = resolved.sheet;
+      row = resolved.row;
+    } else if (e?.range && String(e.range.getSheet().getName()) === CONFIG_TEACHER_ROSTER_V2.SRC_SHEET_NAME) {
+      src = ss.getSheetByName(CONFIG_TEACHER_ROSTER_V2.SRC_SHEET_NAME);
+      row = e.range.getRow();
+    } else {
+      throw new Error(
+        `名簿｜指導者：正本「${CONFIG_TEACHER_ROSTER_V2.SRC_SHEET_NAME}」の対象行を特定できません。マッピング・採番が先に成功しているか確認してください。`
+      );
+    }
+
+    if (!src) throw new Error(`元シート「${CONFIG_TEACHER_ROSTER_V2.SRC_SHEET_NAME}」が見つかりません。`);
     if (!row || row <= 1) return;
 
     // 共通関数（Common.js）を使用
@@ -74,7 +102,12 @@ function onFormSubmitToTeacherRoster(e) {
       true
     );
     const applicantType = String(src.getRange(row, applicantTypeCol).getValue() || "").trim();
-    if (applicantType !== CONFIG_TEACHER_ROSTER_V2.APPLICANT_TYPE_TARGET) return;
+    if (applicantType !== CONFIG_TEACHER_ROSTER_V2.APPLICANT_TYPE_TARGET) {
+      if (typeof formSubmitTraceLog_ === "function") {
+        formSubmitTraceLog_("名簿|指導者", "スキップ（代理申込以外）", { applicantType: applicantType });
+      }
+      return;
+    }
 
     // 値取得
     const reception = getValueByCandidates_(
@@ -122,7 +155,12 @@ function onFormSubmitToTeacherRoster(e) {
     const dst = ensureDstSheetAndHeaders_(ss, CONFIG_TEACHER_ROSTER_V2.DST_SHEET_NAME, CONFIG_TEACHER_ROSTER_V2.DST_HEADERS);
 
     // 二重登録防止（受付番号で判定）
-    if (reception && alreadyExistsByReception_(dst, reception)) return;
+    if (reception && alreadyExistsByReception_(dst, reception)) {
+      if (typeof formSubmitTraceLog_ === "function") {
+        formSubmitTraceLog_("名簿|指導者", "スキップ（受付番号既存）", { reception: reception });
+      }
+      return;
+    }
 
     // 追記（転記先ヘッダー順）
     const outRow = [
@@ -139,17 +177,27 @@ function onFormSubmitToTeacherRoster(e) {
 
     // 追加行を取得
     const nextRow = Math.max(dst.getLastRow() + 1, 2);
-    
-    // 電話番号列（6列目）をプレーンテキストに設定してから書き込み（先頭0対策）
+
+    // 先頭0対策で @ 表示を試みるが、「列の型」付き列では失敗するためベストエフォートのみ（値は文字列で渡す）
     const phoneColIndex = 6;
-    dst.getRange(nextRow, phoneColIndex).setNumberFormat("@");
-    
-    // 郵便番号列（7列目）もプレーンテキストに設定（先頭0対策）
     const zipColIndex = 7;
-    dst.getRange(nextRow, zipColIndex).setNumberFormat("@");
-    
-    // 値を書き込み
-    dst.getRange(nextRow, 1, 1, outRow.length).setValues([outRow]);
+    if (typeof trySetRangePlainTextFormatBestEffort_ === "function") {
+      trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, phoneColIndex));
+      trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, zipColIndex));
+    }
+
+    try {
+      dst.getRange(nextRow, 1, 1, outRow.length).setValues([outRow]);
+      SpreadsheetApp.flush();
+    } catch (writeErr) {
+      if (typeof formSubmitTraceLog_ === "function") {
+        formSubmitTraceLog_("名簿|指導者", "setValues 失敗（型付き列の可能性）: " + writeErr.message, writeErr.stack || null);
+      }
+      throw writeErr;
+    }
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("名簿|指導者", "追記完了（flush済み）", { nextRow: nextRow, reception: reception });
+    }
   } finally {
     lock.releaseLock();
   }

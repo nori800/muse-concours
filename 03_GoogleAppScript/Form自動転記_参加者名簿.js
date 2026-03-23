@@ -1,13 +1,11 @@
 /**
  * 名簿｜生徒へ転記（フォーム送信時）
- * 
- * 修正内容：
- * - 共通関数（Common.js）を利用し、引数で設定を渡す形式に変更
- * - 同名ヘルパー関数の競合による「名簿｜指導者」への誤転記を防止
+ *
+ * 元データ：正本「Form回答_正本」（一次→マッピング・採番後の行を resolveCanonicalSourceRowForFollowup_ で参照）
  */
 
 const CONFIG_STUDENT_ROSTER = {
-  SRC_SHEET_NAME: "フォームの回答",
+  SRC_SHEET_NAME: "Form回答_正本",
   DST_SHEET_NAME: "名簿｜生徒",
 
   // 名簿ヘッダー（固定）
@@ -161,14 +159,44 @@ function onFormSubmitToStudentRoster(e) {
   lock.waitLock(30 * 1000);
 
   try {
-    // ① 先に採番（受付番号/動画受付番号）を確実に入れる
-    runReceiptNumberIssuerIfExists_(e);
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("名簿|生徒", "開始", {
+        evSheet: e && e.range ? e.range.getSheet().getName() : null,
+        evRow: e && e.range ? e.range.getRow() : null,
+      });
+    }
+
+    // 採番は Common.js の onFormSubmit で先に実行済み（ここで再実行すると正本へ同一行が重複する）
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const src = ss.getSheetByName(CONFIG_STUDENT_ROSTER.SRC_SHEET_NAME);
-    if (!src) throw new Error(`元シート「${CONFIG_STUDENT_ROSTER.SRC_SHEET_NAME}」が見つかりません。`);
+    const resolved =
+      typeof resolveCanonicalSourceRowForFollowup_ === "function"
+        ? resolveCanonicalSourceRowForFollowup_(e)
+        : null;
 
-    const row = e?.range?.getRow();
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("名簿|生徒", "resolveCanonicalSourceRowForFollowup_", {
+        hit: !!(resolved && resolved.sheet && resolved.row),
+        canonRow: resolved ? resolved.row : null,
+        canonSheet: resolved && resolved.sheet ? resolved.sheet.getName() : null,
+      });
+    }
+
+    let src;
+    let row;
+    if (resolved && resolved.sheet && resolved.row) {
+      src = resolved.sheet;
+      row = resolved.row;
+    } else if (e?.range && String(e.range.getSheet().getName()) === CONFIG_STUDENT_ROSTER.SRC_SHEET_NAME) {
+      src = ss.getSheetByName(CONFIG_STUDENT_ROSTER.SRC_SHEET_NAME);
+      row = e.range.getRow();
+    } else {
+      throw new Error(
+        `名簿｜生徒：正本「${CONFIG_STUDENT_ROSTER.SRC_SHEET_NAME}」の対象行を特定できません。マッピング・採番が先に成功しているか確認してください。`
+      );
+    }
+
+    if (!src) throw new Error(`元シート「${CONFIG_STUDENT_ROSTER.SRC_SHEET_NAME}」が見つかりません。`);
     if (!row || row <= 1) return;
 
     // 採番後にヘッダーマップ作成
@@ -192,7 +220,12 @@ function onFormSubmitToStudentRoster(e) {
 
     // 引数を渡す形式に変更
     const dst = ensureDstSheetAndHeaders_(ss, CONFIG_STUDENT_ROSTER.DST_SHEET_NAME, CONFIG_STUDENT_ROSTER.DST_HEADERS);
-    if (reception && alreadyExistsByReception_(dst, reception)) return;
+    if (reception && alreadyExistsByReception_(dst, reception)) {
+      if (typeof formSubmitTraceLog_ === "function") {
+        formSubmitTraceLog_("名簿|生徒", "スキップ（受付番号既存）", { reception: reception });
+      }
+      return;
+    }
 
     // 共通
     const videoReception = getValueByCandidates_(
@@ -258,7 +291,7 @@ function onFormSubmitToStudentRoster(e) {
     } else {
       song = getValueByCandidates_(src, row, srcHeaderMap, b.song, false);
       composer = getValueByCandidates_(src, row, srcHeaderMap, b.composer, false);
-      duration = getValueByCandidates_(src, row, srcHeaderMap, b.duration, false);
+      duration = getDurationValueByCandidates_(src, row, srcHeaderMap, b.duration, false);
 
       if (!song) song = CONFIG_STUDENT_ROSTER.DEFAULT.notApplicable;
       if (!composer) composer = CONFIG_STUDENT_ROSTER.DEFAULT.notApplicable;
@@ -269,6 +302,11 @@ function onFormSubmitToStudentRoster(e) {
     const dob = getValueByCandidates_(src, row, srcHeaderMap, b.dob, true);
     const zip = getValueByCandidates_(src, row, srcHeaderMap, b.zip, true);
     const address = getValueByCandidates_(src, row, srcHeaderMap, b.address, true);
+
+    const durationForSheet =
+      typeof durationLikeValueForSheetWrite_ === "function"
+        ? durationLikeValueForSheetWrite_(duration)
+        : duration;
 
     // 出力（名簿ヘッダー順）
     const outRow = [
@@ -286,25 +324,33 @@ function onFormSubmitToStudentRoster(e) {
       course,
       song,
       composer,
-      duration,
+      durationForSheet,
       dob,
       formatZipCode_(zip),  // 先頭0を補完
       address,
     ];
 
-    // 追加行を取得
     const nextRow = Math.max(dst.getLastRow() + 1, 2);
-    
-    // 電話番号列（5列目）をプレーンテキストに設定してから書き込み（先頭0対策）
+
     const phoneColIndex = 5;
-    dst.getRange(nextRow, phoneColIndex).setNumberFormat("@");
-    
-    // 郵便番号列（17列目）もプレーンテキストに設定（先頭0対策）
     const zipColIndex = 17;
-    dst.getRange(nextRow, zipColIndex).setNumberFormat("@");
-    
-    // 値を書き込み
-    dst.getRange(nextRow, 1, 1, outRow.length).setValues([outRow]);
+    if (typeof trySetRangePlainTextFormatBestEffort_ === "function") {
+      trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, phoneColIndex));
+      trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, zipColIndex));
+    }
+
+    try {
+      dst.getRange(nextRow, 1, 1, outRow.length).setValues([outRow]);
+      SpreadsheetApp.flush();
+    } catch (writeErr) {
+      if (typeof formSubmitTraceLog_ === "function") {
+        formSubmitTraceLog_("名簿|生徒", "setValues 失敗（型付き列の可能性）: " + writeErr.message, writeErr.stack || null);
+      }
+      throw writeErr;
+    }
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("名簿|生徒", "追記完了（flush済み）", { nextRow: nextRow, reception: reception, blockKey: blockKey });
+    }
   } finally {
     lock.releaseLock();
   }

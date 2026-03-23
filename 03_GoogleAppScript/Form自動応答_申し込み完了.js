@@ -44,7 +44,9 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
   }
 
   /**
-   * e.namedValues に加え、採番でシートに書き込まれた「受付番号」「動画受付番号」をマージする
+   * e.namedValues に加え、採番でシートに書き込まれた「受付番号」「動画受付番号」をマージする。
+   * 一次「フォームの回答」に届く送信では採番列が無い／空のため、Form回答_正本の行を
+   * resolveCanonicalSourceRowForFollowup_ で解決してから読む。
    */
   function buildMergedValuesForEmail_(e) {
     const named = {};
@@ -55,14 +57,29 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
         }
       }
     }
-    const row = e && e.range && e.range.getRow();
-    if (!row || row <= 1) return named;
-    const sheet = e.range.getSheet();
+    const overlayKeys = ['受付番号', '動画受付番号'];
+
+    var sheet = null;
+    var row = null;
+    if (typeof resolveCanonicalSourceRowForFollowup_ === 'function') {
+      var resolved = resolveCanonicalSourceRowForFollowup_(e);
+      if (resolved && resolved.sheet && resolved.row > 1) {
+        sheet = resolved.sheet;
+        row = resolved.row;
+      }
+    }
+    if (!sheet || !row) {
+      if (e && e.range) {
+        sheet = e.range.getSheet();
+        row = e.range.getRow();
+      }
+    }
+    if (!sheet || !row || row <= 1) return named;
+
     const lastCol = sheet.getLastColumn();
     if (!lastCol) return named;
     const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
     const rowVals = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
-    const overlayKeys = ['受付番号', '動画受付番号'];
     headers.forEach((h, i) => {
       const key = String(h || '').trim();
       if (!key || overlayKeys.indexOf(key) === -1) return;
@@ -214,7 +231,11 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
           );
           addLineIfValue_(lines, label, joined);
         } else {
-          addLineIfValue_(lines, label, getValue_(values, key));
+          let val = getValue_(values, key);
+          if (key && key.indexOf('演奏時間') >= 0 && typeof durationLikeToDisplayString_ === 'function') {
+            val = durationLikeToDisplayString_(val);
+          }
+          addLineIfValue_(lines, label, val);
         }
       });
   

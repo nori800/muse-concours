@@ -16,12 +16,12 @@
  * - 参加部門（選択）の先頭【a】〜【e】で会場/参加種別の参照先が変わる
  *
  * 前提：
- * - 採番処理 issueReceiptNumbersOnFormSubmit_(e) が同一プロジェクト内に存在（受付番号/動画受付番号を付与）
- * - トリガー：スプレッドシート→フォーム送信時→本関数
+ * - 採番は Common.js の onFormSubmit で先に実行（本関数内では再実行しない）
+ * - 元データは正本「Form回答_正本」（resolveCanonicalSourceRowForFollowup_）
  */
 
 const CONFIG_PAYMENT_SHEET = {
-  SRC_SHEET_NAME: "フォームの回答",
+  SRC_SHEET_NAME: "Form回答_正本",
   DST_SHEET_NAME: "入金確認",
   HEADER_ROW: 5,
   START_COL: 1, // A列
@@ -84,14 +84,29 @@ function onFormSubmitToPaymentSheet(e) {
   lock.waitLock(30 * 1000);
 
   try {
-    // 先に採番（受付番号が空になるのを防ぐ）
-    paymentRunReceiptNumberIssuerIfExists_(e);
+    // 採番は Common.js の onFormSubmit で先に実行済み（ここで再実行すると正本へ同一行が重複する）
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const src = ss.getSheetByName(CONFIG_PAYMENT_SHEET.SRC_SHEET_NAME);
-    if (!src) throw new Error(`元シート「${CONFIG_PAYMENT_SHEET.SRC_SHEET_NAME}」が見つかりません。`);
+    const resolved =
+      typeof resolveCanonicalSourceRowForFollowup_ === "function"
+        ? resolveCanonicalSourceRowForFollowup_(e)
+        : null;
 
-    const row = e?.range?.getRow();
+    let src;
+    let row;
+    if (resolved && resolved.sheet && resolved.row) {
+      src = resolved.sheet;
+      row = resolved.row;
+    } else if (e?.range && String(e.range.getSheet().getName()) === CONFIG_PAYMENT_SHEET.SRC_SHEET_NAME) {
+      src = ss.getSheetByName(CONFIG_PAYMENT_SHEET.SRC_SHEET_NAME);
+      row = e.range.getRow();
+    } else {
+      throw new Error(
+        `入金確認：正本「${CONFIG_PAYMENT_SHEET.SRC_SHEET_NAME}」の対象行を特定できません。マッピング・採番が先に成功しているか確認してください。`
+      );
+    }
+
+    if (!src) throw new Error(`元シート「${CONFIG_PAYMENT_SHEET.SRC_SHEET_NAME}」が見つかりません。`);
     if (!row || row <= 1) return;
 
     const srcHeaderMap = paymentBuildHeaderMap_(src);
@@ -171,9 +186,10 @@ function onFormSubmitToPaymentSheet(e) {
     // 追加行を明示して書き込み（appendRowだと書式制御しづらいので）
     const nextRow = Math.max(dst.getLastRow() + 1, CONFIG_PAYMENT_SHEET.HEADER_ROW + 1);
 
-    // 電話番号列をプレーンテキストにしてから値を入れる（先頭0対策）
     const phoneCol = CONFIG_PAYMENT_SHEET.START_COL + (CONFIG_PAYMENT_SHEET.PHONE_OUT_COL_INDEX - 1);
-    dst.getRange(nextRow, phoneCol).setNumberFormat("@");
+    if (typeof trySetRangePlainTextFormatBestEffort_ === "function") {
+      trySetRangePlainTextFormatBestEffort_(dst.getRange(nextRow, phoneCol));
+    }
 
     dst.getRange(nextRow, CONFIG_PAYMENT_SHEET.START_COL, 1, outRow.length).setValues([outRow]);
   } finally {
@@ -182,17 +198,6 @@ function onFormSubmitToPaymentSheet(e) {
 }
 
 /** ===== helpers（衝突回避のため prefix: payment...） ===== */
-
-function paymentRunReceiptNumberIssuerIfExists_(e) {
-  try {
-    if (typeof issueReceiptNumbersOnFormSubmit_ === "function") {
-      issueReceiptNumbersOnFormSubmit_(e);
-      SpreadsheetApp.flush();
-    }
-  } catch (err) {
-    throw new Error("採番処理（issueReceiptNumbersOnFormSubmit_）の実行に失敗しました: " + err.message);
-  }
-}
 
 function paymentEnsureDstSheetAndHeader_(ss) {
   let dst = ss.getSheetByName(CONFIG_PAYMENT_SHEET.DST_SHEET_NAME);
@@ -205,9 +210,10 @@ function paymentEnsureDstSheetAndHeader_(ss) {
   dst.getRange(headerRow, startCol, 1, headers.length).setValues([headers]);
   dst.setFrozenRows(headerRow);
 
-  // 電話番号列はプレーンテキストに固定（列全体）
   const phoneCol = startCol + (CONFIG_PAYMENT_SHEET.PHONE_OUT_COL_INDEX - 1);
-  dst.getRange(1, phoneCol, dst.getMaxRows(), 1).setNumberFormat("@");
+  if (typeof trySetRangePlainTextFormatBestEffort_ === "function") {
+    trySetRangePlainTextFormatBestEffort_(dst.getRange(1, phoneCol, dst.getMaxRows(), 1));
+  }
 
   return dst;
 }

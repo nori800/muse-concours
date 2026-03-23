@@ -6,6 +6,37 @@
  */
 
 /**
+ * フォーム送信チェーンの追跡用（実行ログで確認）
+ * @param {string} tag 例: "名簿|生徒", "resolve"
+ * @param {string} message
+ * @param {Object} [meta] JSON.stringify 可能なら出力
+ */
+function formSubmitTraceLog_(tag, message, meta) {
+  var extra = "";
+  if (meta !== undefined && meta !== null) {
+    try {
+      extra = typeof meta === "string" ? meta : JSON.stringify(meta);
+    } catch (e) {
+      extra = String(meta);
+    }
+  }
+  Logger.log("[FormSubmit:" + tag + "] " + message + (extra ? " | " + extra : ""));
+}
+
+/**
+ * セルをプレーンテキスト表示にしたいときのベストエフォート。
+ * Google スプレッドシートの「列の型」が付いた列では setNumberFormat が拒否されるため握りつぶす。
+ * @param {GoogleAppsScript.Spreadsheet.Range} range
+ */
+function trySetRangePlainTextFormatBestEffort_(range) {
+  try {
+    range.setNumberFormat("@");
+  } catch (err) {
+    formSubmitTraceLog_("format", "setNumberFormat(@) をスキップ（型付き列など）: " + err.message, null);
+  }
+}
+
+/**
  * 採番スクリプト（受付番号/動画受付番号）を先に走らせる
  * ※ onFormSubmit は Common.js で「採番＋メール」用のエントリにも使うため、採番本体は issueReceiptNumbersOnFormSubmit_ を直呼びする。
  */
@@ -34,6 +65,13 @@ function runReceiptNumberIssuerIfExists_(e) {
  *   5) 申込完了メール送信
  */
 function onFormSubmit(e) {
+  if (typeof formSubmitTraceLog_ === "function") {
+    formSubmitTraceLog_("onFormSubmit", "chain-start", {
+      sheet: e && e.range ? e.range.getSheet().getName() : null,
+      row: e && e.range ? e.range.getRow() : null,
+    });
+  }
+
   // 1) 採番（他の転記関数の前に必ず実行）
   issueReceiptNumbersOnFormSubmit_(e);
   SpreadsheetApp.flush();
@@ -41,45 +79,69 @@ function onFormSubmit(e) {
   // 2) 名簿｜生徒
   try {
     if (typeof onFormSubmitToStudentRoster === "function") onFormSubmitToStudentRoster(e);
-  } catch (err) { Logger.log("名簿｜生徒 転記エラー: " + err.message); }
+  } catch (err) {
+    formSubmitTraceLog_("名簿|生徒", "転記エラー: " + err.message, err.stack || null);
+  }
 
   // 3) 名簿｜指導者
   try {
     if (typeof onFormSubmitToTeacherRoster === "function") onFormSubmitToTeacherRoster(e);
-  } catch (err) { Logger.log("名簿｜指導者 転記エラー: " + err.message); }
+  } catch (err) {
+    formSubmitTraceLog_("名簿|指導者", "転記エラー: " + err.message, err.stack || null);
+  }
 
   // 4) 入金確認
   try {
     if (typeof onFormSubmitToPaymentSheet === "function") onFormSubmitToPaymentSheet(e);
-  } catch (err) { Logger.log("入金確認 転記エラー: " + err.message); }
+  } catch (err) {
+    formSubmitTraceLog_("入金確認", "転記エラー: " + err.message, err.stack || null);
+  }
 
   // 5) 申込完了メール（データ処理完了後に送信）
   try {
     if (typeof sendApplicationCompleteEmailOnFormSubmit_ === "function") {
       sendApplicationCompleteEmailOnFormSubmit_(e);
     }
-  } catch (err) { Logger.log("自動応答メール送信エラー: " + err.message); }
+  } catch (err) {
+    formSubmitTraceLog_("メール", "送信エラー: " + err.message, err.stack || null);
+  }
 }
 
 /**
- * 出力先シートの存在確認とヘッダーの準備
+ * 出力先シートの存在確認とヘッダーの準備。
+ * 型付き列を持つシートでは setValues/setFrozenRows が失敗する場合があるため、
+ * ヘッダーが既に一致していれば上書きしない。
  */
 function ensureDstSheetAndHeaders_(ss, sheetName, headers) {
   let dst = ss.getSheetByName(sheetName);
   if (!dst) dst = ss.insertSheet(sheetName);
 
   const lastCol = Math.max(dst.getLastColumn(), headers.length);
-  const current = dst.getRange(1, 1, 1, lastCol).getValues()[0].map(v => String(v || "").trim());
-  const isAllBlank = current.every(v => v === "");
+  const current = (lastCol > 0)
+    ? dst.getRange(1, 1, 1, lastCol).getValues()[0].map(function(v) { return String(v || "").trim(); })
+    : [];
+  const isAllBlank = current.every(function(v) { return v === ""; });
 
-  if (isAllBlank) {
+  var headersMatch = !isAllBlank && headers.every(function(h, i) {
+    return (current[i] || "") === String(h || "").trim();
+  });
+
+  if (headersMatch) {
+    return dst;
+  }
+
+  try {
     dst.getRange(1, 1, 1, headers.length).setValues([headers]);
+    SpreadsheetApp.flush();
     dst.setFrozenRows(1);
-    dst.autoResizeColumns(1, headers.length);
-  } else {
-    // 運用中のヘッダー保護のため上書き（必要に応じて調整）
-    dst.getRange(1, 1, 1, headers.length).setValues([headers]);
-    dst.setFrozenRows(1);
+    if (isAllBlank) {
+      dst.autoResizeColumns(1, headers.length);
+    }
+  } catch (err) {
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("ensureDstSheet", "ヘッダー書き込み失敗（型付き列の可能性）: " + err.message,
+        { sheetName: sheetName });
+    }
   }
   return dst;
 }
@@ -121,7 +183,128 @@ function getValueByCandidates_(sheet, row, headerMap, candidates, required) {
   }
   const col = getColByCandidates_(headerMap, candidates, required);
   if (!col) return "";
-  return String(sheet.getRange(row, col).getValue() || "").trim();
+  return stringifySheetValue_(sheet.getRange(row, col).getValue());
+}
+
+/**
+ * 演奏時間列専用：getDisplayValue を先に見て「0:40:00」を40秒などに直してから文字列化する。
+ */
+function getDurationValueByCandidates_(sheet, row, headerMap, candidates, required) {
+  if (!candidates || candidates.length === 0) {
+    if (required) throw new Error("必要な列候補が空です。");
+    return "";
+  }
+  const col = getColByCandidates_(headerMap, candidates, required);
+  if (!col) return "";
+  const range = sheet.getRange(row, col);
+  const dv = String(range.getDisplayValue() || "").trim();
+  var fromDisplay = parseDurationDisplayStringToTotalSeconds_(dv);
+  if (fromDisplay !== null) return formatTotalSecondsAsMinuteSecond_(fromDisplay);
+  return stringifySheetValue_(range.getValue());
+}
+
+/**
+ * 総秒数を演奏時間表示「分:秒」（1:00＝1分0秒）にする。
+ */
+function formatTotalSecondsAsMinuteSecond_(totalSec) {
+  if (totalSec < 0 || totalSec !== totalSec) totalSec = 0;
+  totalSec = Math.floor(totalSec);
+  var mm = Math.floor(totalSec / 60);
+  var ss = totalSec % 60;
+  return mm + ":" + String(ss).padStart(2, "0");
+}
+
+/**
+ * 表示文字列（2桁区切りの分:秒 または 時:分:秒）から総秒数を得る。解釈できなければ null。
+ * フォームの「0:40」（40秒）がシートで 0:40:00＝40分扱いになるため、
+ * 「0:MM:00」かつ MM≥2 は MM を秒として扱う（0:01:00 は 1分＝60秒）。
+ */
+function parseDurationDisplayStringToTotalSeconds_(s) {
+  if (s === null || s === undefined) return null;
+  s = String(s).trim();
+  if (!s) return null;
+
+  var m2 = /^(\d{1,4}):(\d{2})$/.exec(s);
+  if (m2) {
+    var M = parseInt(m2[1], 10);
+    var S = parseInt(m2[2], 10);
+    if (S >= 60) return null;
+    return M * 60 + S;
+  }
+
+  var m3 = /^(\d{1,3}):(\d{2}):(\d{2})$/.exec(s);
+  if (m3) {
+    var a = parseInt(m3[1], 10);
+    var b = parseInt(m3[2], 10);
+    var c = parseInt(m3[3], 10);
+    if (a === 0 && c === 0) {
+      if (b === 0) return 0;
+      if (b === 1) return 60;
+      if (b >= 2 && b <= 59) return b;
+    }
+    return a * 3600 + b * 60 + c;
+  }
+
+  return null;
+}
+
+/**
+ * 演奏時間など「分:秒」相当の値を表示用文字列にする（読み取り用）。
+ * シートが時刻型で Date になっている場合は 1899/1900 基準。
+ * 注意: 「0:40」が 0時間40分0秒として格納されると従来は40分相当になるため、
+ * 時・秒が0で分のみのときは運用上「分:秒」の秒が分欄に誤格納されたものとして補正する。
+ */
+function durationLikeToDisplayString_(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") {
+    var parsed = parseDurationDisplayStringToTotalSeconds_(v);
+    if (parsed !== null) return formatTotalSecondsAsMinuteSecond_(parsed);
+    return v.trim();
+  }
+  if (v instanceof Date) {
+    var y = v.getFullYear();
+    if (y === 1899 || y === 1900) {
+      var h = v.getHours();
+      var m = v.getMinutes();
+      var sec = v.getSeconds();
+      var totalSec;
+      if (h === 0 && sec === 0) {
+        if (m === 0) totalSec = 0;
+        else if (m === 1) totalSec = 60;
+        else if (m >= 2 && m <= 59) totalSec = m;
+        else totalSec = m * 60;
+      } else {
+        totalSec = h * 3600 + m * 60 + sec;
+      }
+      return formatTotalSecondsAsMinuteSecond_(totalSec);
+    }
+  }
+  return String(v).trim();
+}
+
+/**
+ * setValues 用：「1:00」がシートで時刻扱いされ 1:00:00 と表示されるのを防ぐ。
+ * 分:秒形式に見える文字列は先頭に ' を付けてプレーンテキストとして書く（画面上は 1:00 のまま）。
+ */
+function durationLikeValueForSheetWrite_(v) {
+  var s = durationLikeToDisplayString_(v);
+  if (!s) return "";
+  if (/^\d+:\d{1,2}$/.test(s)) return "'" + s;
+  return s;
+}
+
+/**
+ * セル値を文字列化する。
+ * 「演奏時間（分:秒）」などがシート上で時刻として解釈され Date になる場合、
+ * 経過時間を「分:秒」（0:40＝40秒、1:00＝1分0秒）に直す。
+ */
+function stringifySheetValue_(v) {
+  if (v === null || v === undefined) return "";
+  if (v instanceof Date) {
+    var y = v.getFullYear();
+    if (y === 1899 || y === 1900) return durationLikeToDisplayString_(v);
+  }
+  return String(v).trim();
 }
 
 /**
