@@ -430,9 +430,8 @@ function generateDetailedList_(templateFile, venueFolder, members, division, met
     var numCols = 7;
 
     ensureRows_(sheet, startRow, dataRows.length);
-    sheet.getRange(startRow, 1, dataRows.length, numCols).setValues(dataRows);
-    
     sheet.getRange(startRow, 5, dataRows.length, 1).setNumberFormat('@');
+    sheet.getRange(startRow, 1, dataRows.length, numCols).setValues(dataRows);
   }
 
   Logger.log('参加者名簿生成: ' + fileName);
@@ -576,12 +575,19 @@ function formatPhoneNumber_(value) {
   if (value === null || value === undefined || value === '') {
     return '';
   }
-  var str = String(value);
-  str = str.replace(/[^0-9\-]/g, '');
-  if (str && !str.startsWith('0') && /^\d{10,11}$/.test(str.replace(/-/g, ''))) {
-    str = '0' + str;
+  var s = String(value).trim();
+  // 全角数字 → 半角（IMPORTRANGE 等で混在しうる）
+  s = s.replace(/[０-９]/g, function (ch) {
+    return String.fromCharCode(ch.charCodeAt(0) - 0xff10 + 0x30);
+  });
+  var digits = s.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.charAt(0) === '0') return digits;
+  // 先頭0が数値セルで落ちた 9桁・10桁を補完（日本の電話の一般的パターン）
+  if (digits.length === 9 || digits.length === 10) {
+    return '0' + digits;
   }
-  return str;
+  return digits;
 }
 
 // ===========================================================================
@@ -746,10 +752,9 @@ function generateInstructorListInternal_() {
   var numCols = 3;
 
   ensureRows_(sheet, startRow, dataRows.length);
-  sheet.getRange(startRow, 1, dataRows.length, numCols).setValues(dataRows);
-
-  // 電話番号列（C列）を文字列形式に設定
+  // 先に C 列を文字列表示にし、setValues で 0 始まりが数値化されないようにする
   sheet.getRange(startRow, 3, dataRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, dataRows.length, numCols).setValues(dataRows);
 
   Logger.log('指導者名簿生成完了: ' + fileName + ' (' + instructors.length + '名)');
 

@@ -555,6 +555,12 @@ function calculateTimes_(sheet, settings) {
   sheet.getRange(2, TT_.START_TIME + 1, dataRows, 1).setValues(resultC);
   sheet.getRange(2, TT_.END_TIME + 1, dataRows, 1).setValues(resultD);
 
+  // 中央揃え（setNumberFormat は型付き列でエラーになるため行わない）
+  try {
+    sheet.getRange(2, TT_.START_TIME + 1, dataRows, 2)
+         .setHorizontalAlignment('center');
+  } catch (_) {}
+
   Logger.log('タイムテーブル時刻再計算完了: ' + dataRows + '行');
 }
 

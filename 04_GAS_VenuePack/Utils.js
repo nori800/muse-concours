@@ -210,6 +210,18 @@ function getValueFromRow(row, headerMap, candidates, required) {
 // ===========================================================================
 
 /**
+ * ルールマスタ・タイムテーブル間の不可視空白差を除く。
+ * @param {*} v
+ * @returns {string}
+ */
+function normalizeRuleCellText_(v) {
+  return String(v || '')
+    .trim()
+    .replace(/\u00a0/g, '')
+    .replace(/\u3000/g, '');
+}
+
+/**
  * 採点ルールマスタの全ルールをオブジェクト配列で返す。
  * 有効なルール（K列 = TRUE）のみ返す。
  *
@@ -228,9 +240,9 @@ function getScoringRules() {
     }
     rules.push({
       ruleId:        String(row[RC.RULE_ID] || '').trim(),
-      division:      String(row[RC.DIVISION] || '').trim(),
-      category:      String(row[RC.CATEGORY] || '').trim(),
-      course:        String(row[RC.COURSE] || '').trim(),
+      division:      normalizeRuleCellText_(row[RC.DIVISION]),
+      category:      normalizeRuleCellText_(row[RC.CATEGORY]),
+      course:        normalizeRuleCellText_(row[RC.COURSE]),
       scoringMethod: String(row[RC.SCORING_METHOD] || '').trim(),
       baseScore:     Number(row[RC.BASE_SCORE]) || 0,
       scoringItems:  String(row[RC.SCORING_ITEMS] || '').split(',').map(function(s) { return s.trim(); }),
@@ -260,9 +272,16 @@ function getScoringRules() {
  * @returns {Object|null} ルールオブジェクト or null
  */
 function findScoringRule(rules, division, category, course) {
+  var d = String(division || '').trim();
+  var c = String(category || '').trim();
+  var co = String(course || '').trim();
   for (var i = 0; i < rules.length; i++) {
     var r = rules[i];
-    if (r.division === division && r.category === category && r.course === course) {
+    if (
+      String(r.division || '').trim() === d &&
+      String(r.category || '').trim() === c &&
+      String(r.course || '').trim() === co
+    ) {
       return r;
     }
   }

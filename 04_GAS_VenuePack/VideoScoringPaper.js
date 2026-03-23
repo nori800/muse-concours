@@ -316,6 +316,13 @@ function buildVideoScoringPaperSheets_(ss, participants, rules, meta) {
     newSheet.setName(sheetName);
 
     var rule = findVideoScoringRuleFlexible_(rules, p.division, p.category, p.course);
+    if (!rule) {
+      Logger.log(
+        '動画採点ルール未一致: 動画受付=' +
+          (p.videoReceptionNo || p.receptionNo) +
+          ' 部門=' + p.division + ' 種別=' + p.category + ' コース=' + p.course
+      );
+    }
     var replacements = buildVideoReplacements_(p, rule, meta);
 
     sheetDataList.push({
@@ -380,44 +387,9 @@ function buildVideoReplacements_(participant, rule, meta) {
  * @private
  */
 function replaceVideoPaperPlaceholders_(sheet, replacements) {
-  var lastRow = sheet.getLastRow();
-  var lastCol = sheet.getLastColumn();
-  if (lastRow === 0 || lastCol === 0) return;
-
-  var range = sheet.getRange(1, 1, lastRow, lastCol);
-  var values = range.getValues();
-  var changed = false;
-
-  // キー配列を事前に作成（ループ内で毎回 Object.keys を呼ばない）
   var keys = Object.keys(replacements);
-  var keyCount = keys.length;
-
-  for (var i = 0; i < values.length; i++) {
-    var row = values[i];
-    for (var j = 0; j < row.length; j++) {
-      var cellValue = row[j];
-      if (cellValue === '' || cellValue === null || cellValue === undefined) continue;
-
-      var cellStr = String(cellValue);
-      if (cellStr.indexOf('{{') < 0) continue;
-
-      var newValue = cellStr;
-      for (var k = 0; k < keyCount; k++) {
-        var key = keys[k];
-        if (newValue.indexOf(key) >= 0) {
-          newValue = newValue.split(key).join(replacements[key]);
-        }
-      }
-
-      if (newValue !== cellStr) {
-        values[i][j] = newValue;
-        changed = true;
-      }
-    }
-  }
-
-  if (changed) {
-    range.setValues(values);
+  for (var k = 0; k < keys.length; k++) {
+    sheet.createTextFinder(keys[k]).matchEntireCell(false).replaceAllWith(replacements[keys[k]]);
   }
 }
 
@@ -441,10 +413,14 @@ function replaceVideoPaperPlaceholders_(sheet, replacements) {
  * @private
  */
 function findVideoScoringRuleFlexible_(rules, division, category, course) {
+  division = normalizeRuleCellText_(division);
+  category = normalizeRuleCellText_(category);
+  course = normalizeRuleCellText_(course);
+
   var exact = findScoringRule(rules, division, category, course);
   if (exact) return exact;
 
-  // category無視でマッチを試みる
+  // category無視でマッチを試みる（参加種別の表記差の保険）
   for (var i = 0; i < rules.length; i++) {
     var r = rules[i];
     if (r.division === division && r.course === course) {

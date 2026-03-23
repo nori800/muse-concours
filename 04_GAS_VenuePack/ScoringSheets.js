@@ -12,6 +12,19 @@
 
 /* eslint-disable no-unused-vars */
 
+/**
+ * 採点ルール照合用に、セル由来の不可視空白を除いた文字列にする。
+ * @param {*} t
+ * @returns {string}
+ * @private
+ */
+function normalizeTimetableTextForScoring_(t) {
+  return String(t || '')
+    .trim()
+    .replace(/\u00a0/g, '')
+    .replace(/\u3000/g, '');
+}
+
 // ===========================================================================
 // タイムテーブルからの参加者データ取得
 // ===========================================================================
@@ -57,9 +70,9 @@ function getParticipantsFromTimetable_() {
       order:       orderValue,
       receptionNo: receptionNo,
       name:        String(row[TT_.NAME] || '').trim(),
-      division:    String(row[TT_.DIVISION] || '').trim(),
-      category:    String(row[TT_.CATEGORY] || '').trim(),
-      course:      String(row[TT_.COURSE] || '').trim(),
+      division:    normalizeTimetableTextForScoring_(row[TT_.DIVISION]),
+      category:    normalizeTimetableTextForScoring_(row[TT_.CATEGORY]),
+      course:      normalizeTimetableTextForScoring_(row[TT_.COURSE]),
     });
   }
 

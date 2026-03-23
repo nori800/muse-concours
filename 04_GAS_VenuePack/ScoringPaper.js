@@ -70,7 +70,17 @@ function generateScoringPaper() {
   }
 
   var judgeNames = getJudgeNames();
+  Logger.log('審査員: ' + judgeNames.join(', '));
+
   var participants = getParticipantsFromTimetable_();
+  Logger.log('タイムテーブル参加者数: ' + participants.length);
+  for (var pi = 0; pi < participants.length; pi++) {
+    var pp = participants[pi];
+    Logger.log(
+      '  [' + pp.order + '] ' + pp.receptionNo + ' ' + pp.name +
+      ' div=' + pp.division + ' cat=' + pp.category + ' course=' + pp.course
+    );
+  }
 
   if (participants.length === 0) {
     throw new Error(
@@ -144,30 +154,7 @@ function replaceJudgeNameInAllSheets_(ss, judgeName) {
 
   for (var i = 0; i < sheets.length; i++) {
     var sheet = sheets[i];
-    var lastRow = sheet.getLastRow();
-    var lastCol = sheet.getLastColumn();
-    if (lastRow === 0 || lastCol === 0) continue;
-
-    var range = sheet.getRange(1, 1, lastRow, lastCol);
-    var values = range.getValues();
-    var changed = false;
-
-    for (var r = 0; r < values.length; r++) {
-      for (var c = 0; c < values[r].length; c++) {
-        var cellValue = values[r][c];
-        if (cellValue === '' || cellValue === null || cellValue === undefined) continue;
-
-        var cellStr = String(cellValue);
-        if (cellStr.indexOf(placeholder) >= 0) {
-          values[r][c] = cellStr.split(placeholder).join(judgeName);
-          changed = true;
-        }
-      }
-    }
-
-    if (changed) {
-      range.setValues(values);
-    }
+    sheet.createTextFinder(placeholder).matchEntireCell(false).replaceAllWith(judgeName);
   }
 }
 
@@ -197,13 +184,26 @@ function buildScoringPaperSheets_(ss, participants, rules, meta) {
     );
   }
 
+  Logger.log('=== buildScoringPaperSheets_ 開始 ===');
+  Logger.log('参加者数: ' + participants.length + ', ルール数: ' + rules.length);
+
+  // ルール一覧をログ（照合デバッグ用）
+  for (var ri = 0; ri < rules.length; ri++) {
+    Logger.log(
+      'ルール[' + ri + ']: div=' + rules[ri].division +
+      ' cat=' + rules[ri].category + ' course=' + rules[ri].course +
+      ' base=' + rules[ri].baseScore + ' items=' + rules[ri].scoringItems.join('|')
+    );
+  }
+
   // Phase 1: 全シートを一括コピー（シート名と参加者情報を記録）
   var sheetDataList = [];
+  var skippedCount = 0;
   for (var i = 0; i < participants.length; i++) {
     var p = participants[i];
 
-    // リサイタル部門はスキップ（採点用紙不要）
     if (p.division === 'リサイタル') {
+      skippedCount++;
       continue;
     }
 
@@ -212,6 +212,13 @@ function buildScoringPaperSheets_(ss, participants, rules, meta) {
     newSheet.setName(sheetName);
 
     var rule = findScoringRuleFlexible_(rules, p.division, p.category, p.course);
+
+    Logger.log(
+      'シート[' + sheetName + ']: div=' + p.division +
+      ' cat=' + p.category + ' course=' + p.course +
+      ' → rule=' + (rule ? rule.ruleId : 'NULL')
+    );
+
     var replacements = buildReplacements_(p, rule, meta);
 
     sheetDataList.push({
@@ -220,6 +227,8 @@ function buildScoringPaperSheets_(ss, participants, rules, meta) {
       order: p.order,
     });
   }
+
+  Logger.log('コピー完了: ' + sheetDataList.length + '枚, スキップ: ' + skippedCount);
 
   // Phase 2: TEMPLATEシートを削除（先に削除して処理対象から外す）
   ss.deleteSheet(templateSheet);
@@ -231,6 +240,7 @@ function buildScoringPaperSheets_(ss, participants, rules, meta) {
 
   // Phase 4: シートを演奏順（数値）で並び替え（最適化版）
   sortSheetsByOrderOptimized_(ss, sheetDataList);
+  Logger.log('=== buildScoringPaperSheets_ 完了 ===');
 }
 
 /**
@@ -276,45 +286,34 @@ function buildReplacements_(participant, rule, meta) {
  * @private
  */
 function replacePaperPlaceholders_(sheet, replacements) {
-  var lastRow = sheet.getLastRow();
-  var lastCol = sheet.getLastColumn();
-  if (lastRow === 0 || lastCol === 0) return;
-
-  var range = sheet.getRange(1, 1, lastRow, lastCol);
-  var values = range.getValues();
-  var changed = false;
-
-  // キー配列を事前に作成（ループ内で毎回 Object.keys を呼ばない）
+  var sheetName = sheet.getName();
   var keys = Object.keys(replacements);
-  var keyCount = keys.length;
+  var replacedCount = 0;
 
-  for (var i = 0; i < values.length; i++) {
-    var row = values[i];
-    for (var j = 0; j < row.length; j++) {
-      var cellValue = row[j];
-      if (cellValue === '' || cellValue === null || cellValue === undefined) continue;
+  // TextFinder で置換（結合セル・リッチテキストにも対応、getValues/setValues より安全）
+  for (var k = 0; k < keys.length; k++) {
+    var placeholder = keys[k];
+    var value = replacements[placeholder];
+    var finder = sheet.createTextFinder(placeholder).matchEntireCell(false);
+    var found = finder.replaceAllWith(value);
+    if (found > 0) replacedCount += found;
+  }
 
-      var cellStr = String(cellValue);
-      if (cellStr.indexOf('{{') < 0) continue;
-
-      var newValue = cellStr;
-      for (var k = 0; k < keyCount; k++) {
-        var key = keys[k];
-        if (newValue.indexOf(key) >= 0) {
-          newValue = newValue.split(key).join(replacements[key]);
-        }
-      }
-
-      if (newValue !== cellStr) {
-        values[i][j] = newValue;
-        changed = true;
-      }
+  // 未置換のプレースホルダーが残っていないかチェック（デバッグ用）
+  var residualFinder = sheet.createTextFinder('{{').matchEntireCell(false);
+  var residuals = residualFinder.findAll();
+  if (residuals.length > 0) {
+    var samples = [];
+    for (var r = 0; r < Math.min(residuals.length, 5); r++) {
+      samples.push(residuals[r].getA1Notation() + '=' + residuals[r].getValue());
     }
+    Logger.log(
+      '未置換プレースホルダー残存 sheet=' + sheetName +
+      ' 件数=' + residuals.length + ' 例: ' + samples.join(', ')
+    );
   }
 
-  if (changed) {
-    range.setValues(values);
-  }
+  Logger.log('replacePaperPlaceholders_ sheet=' + sheetName + ' replaced=' + replacedCount);
 }
 
 // ===========================================================================
@@ -326,8 +325,9 @@ function replacePaperPlaceholders_(sheet, replacements) {
  *
  * 検索順:
  * 1. 完全一致（division + category + course）
- * 2. category無視（division + course）-- リサイタル部門等で参加種別が空の場合
- * 3. マッチなし → null
+ * 2. category無視（division + course）-- 参加種別が空の場合
+ * 3. 完全一致が取れないときのフォールバック（division + course のみ）
+ * 4. マッチなし → null
  *
  * @param {Object[]} rules getScoringRules() の結果
  * @param {string} division 参加部門
@@ -340,11 +340,23 @@ function findScoringRuleFlexible_(rules, division, category, course) {
   var exact = findScoringRule(rules, division, category, course);
   if (exact) return exact;
 
-  if (!category) {
+  var d = String(division || '').trim();
+  var co = String(course || '').trim();
+  if (!String(category || '').trim()) {
     for (var i = 0; i < rules.length; i++) {
       var r = rules[i];
-      if (r.division === division && r.course === course) {
+      if (String(r.division || '').trim() === d && String(r.course || '').trim() === co) {
         return r;
+      }
+    }
+  }
+
+  // 種別の微妙な不一致（全角空白・表記ゆれ）で完全一致が外れた場合の保険
+  if (d && co) {
+    for (var j = 0; j < rules.length; j++) {
+      var r2 = rules[j];
+      if (String(r2.division || '').trim() === d && String(r2.course || '').trim() === co) {
+        return r2;
       }
     }
   }
