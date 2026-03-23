@@ -1,7 +1,8 @@
 /**
  * 新規フォーム（一次回答シート）→ 正本「Form回答_正本」への行マッピング
  *
- * - 参加部門（選択）の 【a】〜【i】 を、既存GAS向けに 【a】〜【e】 相当へ先頭だけ正規化
+ * - 参加部門（選択）の 【a】〜【i】 を、正本では VenuePack の parseDivision が解釈できる
+ *   従来表記（例: 【a】演奏審査（課題曲の部））へ正規化（ブロック a〜e に対応）
  * - 新フォームのブロック列（a.〜i.）を、旧ブロック列（a.〜e.）へ振り分け
  * - syncFormSubmitRowToCanonicalSheet_(e) はフォーム送信時に受付番号処理の前に呼ぶ想定
  */
@@ -21,7 +22,7 @@ var FORM_CANONICAL_HEADERS = [
   "b.参加種別", "b.参加会場", "b.学年", "b.コース", "b.曲名", "b.作曲者", "b.演奏時間（分:秒）",
   "b.性（漢字）", "b.名（漢字）", "b.セイ（フリガナ）", "b.メイ（フリガナ）", "b.生年月日（8桁）",
   "b.郵便番号（ハイフンなし・7桁）", "b.住所（都道府県から）", "b.電話番号（ハイフンなし）",
-  "c.参加会場", "c.学年", "c.コース", "c.曲目", "c.作曲者", "c.演奏時間（分:秒）", "c.性（漢字）",
+  "c.参加種別", "c.参加会場", "c.学年", "c.コース", "c.曲目", "c.作曲者", "c.演奏時間（分:秒）", "c.性（漢字）",
   "c.名（漢字）", "c.セイ（フリガナ）", "c.メイ（フリガナ）", "c.生年月日（YYYYMMDD）",
   "c.郵便番号（ハイフンなし・7桁）", "c.住所（都道府県から）", "c.電話番号（ハイフンなし）",
   "d.動画審査時期", "d.参加種別", "d.学年", "d.コース", "d.性（漢字）", "d.名（漢字）", "d.セイ（フリガナ）",
@@ -34,14 +35,14 @@ var FORM_CANONICAL_HEADERS = [
 
 /**
  * 参加部門先頭の 【a】〜【i】 → 正本で使う 【a】〜【e】 への対応（先頭括弧のみ置換）
- * typeField: 補完する「参加種別」列（a/b/d/e のいずれか1列）
+ * typeField: 補完する「参加種別」列（a/b/c/d/e のいずれか1列）
  */
 var FORM_DIVISION_ROUTE = {
   a: { targetBracket: "a", sourcePrefix: "a", targetPrefix: "a", typeField: "a.参加種別", typeValue: "ピアノ部門" },
   b: { targetBracket: "a", sourcePrefix: "b", targetPrefix: "a", typeField: "a.参加種別", typeValue: "うた部門" },
   c: { targetBracket: "b", sourcePrefix: "c", targetPrefix: "b", typeField: "b.参加種別", typeValue: "ピアノ部門" },
   d: { targetBracket: "b", sourcePrefix: "d", targetPrefix: "b", typeField: "b.参加種別", typeValue: "うた部門" },
-  e: { targetBracket: "c", sourcePrefix: "e", targetPrefix: "c", typeField: null, typeValue: null },
+  e: { targetBracket: "c", sourcePrefix: "e", targetPrefix: "c", typeField: "c.参加種別", recitalKindFromForm: true },
   f: { targetBracket: "d", sourcePrefix: "f", targetPrefix: "d", typeField: "d.参加種別", typeValue: "ピアノ部門" },
   g: { targetBracket: "d", sourcePrefix: "g", targetPrefix: "d", typeField: "d.参加種別", typeValue: "うた部門" },
   h: { targetBracket: "e", sourcePrefix: "h", targetPrefix: "e", typeField: "e.参加種別", typeValue: "ピアノ部門" },
@@ -388,16 +389,19 @@ function applyRouteBlockToOutput_(out, canonIdx, sourceMap, sourceRow, route, ra
 
   var divCanon = canonIdx["参加部門（選択）"];
   if (divCanon !== undefined) {
-    out[divCanon] = normalizeDivisionLeadingBracket_(rawDivision, targetBracket);
+    out[divCanon] = canonicalParticipationDivisionText_(route, rawDivision);
   }
 
-  var typeCols = ["a.参加種別", "b.参加種別", "d.参加種別", "e.参加種別"];
+  var typeCols = ["a.参加種別", "b.参加種別", "c.参加種別", "d.参加種別", "e.参加種別"];
   for (var t = 0; t < typeCols.length; t++) {
     var tc = canonIdx[typeCols[t]];
     if (tc !== undefined) out[tc] = "";
   }
 
-  if (route.typeField && route.typeValue !== null && route.typeValue !== undefined) {
+  if (route.recitalKindFromForm && route.typeField) {
+    var tri = canonIdx[route.typeField];
+    if (tri !== undefined) out[tri] = resolveRecitalKindFromRawDivision_(rawDivision);
+  } else if (route.typeField && route.typeValue !== null && route.typeValue !== undefined) {
     var ti = canonIdx[route.typeField];
     if (ti !== undefined) out[ti] = route.typeValue;
   }
@@ -430,6 +434,35 @@ function tryHeaderAliasForBlock_(targetPrefix, sourcePrefix, canonName, sourceNa
     if (sourcePrefix === "d") return "d.曲名";
   }
   return null;
+}
+
+/**
+ * フォームの参加部門生値（例: 【e】リサイタル_ピアノ）からリサイタル「参加種別」を決める。
+ * @param {string} rawDivision
+ * @return {string}
+ */
+function resolveRecitalKindFromRawDivision_(rawDivision) {
+  var s = String(rawDivision || "");
+  if (/_うた/.test(s)) return "うた部門";
+  if (/_ピアノ/.test(s)) return "ピアノ部門";
+  return "ピアノ部門";
+}
+
+/**
+ * 正本「参加部門（選択）」に書く文言（名簿→VenuePack の parseDivision と整合）
+ * targetBracket: a=課題曲ブロック, b=自由曲, c=リサイタル, d/e=動画（受付番号ロジック用の 【d】【e】）
+ * @param {{ targetBracket: string }} route FORM_DIVISION_ROUTE の1要素
+ * @param {string} rawDivision フォームの参加部門の生値（フォールバック用）
+ * @return {string}
+ */
+function canonicalParticipationDivisionText_(route, rawDivision) {
+  var tb = route && route.targetBracket ? String(route.targetBracket) : "";
+  if (tb === "a") return "【a】演奏審査（課題曲の部）";
+  if (tb === "b") return "【b】演奏審査（自由曲の部）";
+  if (tb === "c") return "【c】リサイタル部門";
+  if (tb === "d") return "【d】動画審査の部";
+  if (tb === "e") return "【e】動画審査の部";
+  return normalizeDivisionLeadingBracket_(rawDivision, tb || "a");
 }
 
 /**

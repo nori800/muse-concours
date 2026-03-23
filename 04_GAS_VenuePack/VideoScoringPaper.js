@@ -227,9 +227,10 @@ function getVideoParticipantsFromList_() {
     var rawCourse = getValueFromRow(row, headerMap, PC.COURSE, false);
     var parsed = parseCourseColumn(rawCourse);
 
-    // 参加種別列が独立している場合はそちらを優先
+    // 参加種別列が独立している場合はそちらを優先。無ければ審査・部門末尾 _ピアノ/_うた
     var categoryDirect = getValueFromRow(row, headerMap, PC.CATEGORY, false);
-    var category = categoryDirect || parsed.category;
+    var categoryFromDivision = parseInstrumentCategoryFromDivisionRaw_(rawDivision);
+    var category = categoryDirect || categoryFromDivision || parsed.category;
     category = normalizeCategory(category);
     var course = parsed.course;
 

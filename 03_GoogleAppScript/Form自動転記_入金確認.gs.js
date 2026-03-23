@@ -55,7 +55,7 @@ const CONFIG_PAYMENT_SHEET = {
     kindByBlock: {
       a: ["a.参加種別"],
       b: ["b.参加種別"],
-      c: [], // 無い
+      c: ["c.参加種別"], // リサイタル等（正本で補完）
       d: ["d.参加種別"],
       e: ["e.参加種別"],
     },

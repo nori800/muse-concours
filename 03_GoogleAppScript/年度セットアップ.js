@@ -5,7 +5,7 @@
  *   0) 設定シートに GoogleFormID を記録
  *   1) フォームの回答先をこのスプレッドシートに設定
  *   2) onFormSubmit トリガーを作成（冪等）
- *   3) 回答用 URL を設定シートに必ず記録 → その後フォーム公開をベストエフォート
+ *   3) 回答用 URL を設定シートに必ず記録 → フォームを回答受付中（公開相当）に再試行付きで設定
  *   4) 回答シート名を「フォームの回答」に正規化
  *   5) 回答シートをスプレッドシートの最後に移動
  *
@@ -22,6 +22,32 @@ var FORM_RESPONSE_SHEET_NAME_PATTERN = /^フォームの回答(\s*\d+)?$/;
 var POST_COPY_FORM_SUBMIT_HANDLER = 'onFormSubmit';
 
 /**
+ * setDestination 直後などで失敗しやすいため、再オープンしつき複数回試行する。
+ * @param {GoogleAppsScript.Forms.Form} form
+ * @param {string} formId
+ * @param {function(string)} log_
+ * @return {boolean} いずれかの試行で例外なく完了したら true
+ */
+function setFormAcceptingResponsesWithRetry_(form, formId, log_) {
+  var max = 3;
+  for (var i = 0; i < max; i++) {
+    try {
+      if (i > 0) {
+        Utilities.sleep(900 + i * 200);
+        try {
+          form = FormApp.openById(formId);
+        } catch (_) {}
+      }
+      form.setAcceptingResponses(true);
+      return true;
+    } catch (e) {
+      if (log_) log_('setAcceptingResponses 試行 ' + (i + 1) + '/' + max + ': ' + e.message);
+    }
+  }
+  return false;
+}
+
+/**
  * @param {string} formId GoogleフォームのID
  * @param {string} opSsId 運営管理スプレッドシートのID
  * @returns {{ success: boolean, summary: string, detail: Object }}
@@ -33,6 +59,7 @@ function postCopySetup(formId, opSsId) {
     triggerSkipped: false,
     errors: [],
     sheetWarnings: [],
+    formAcceptingResponsesOk: false,
   };
 
   function log_(msg) {
@@ -140,13 +167,16 @@ function postCopySetup(formId, opSsId) {
     log_('「設定」シートが無いため Form回答用URL を記録できませんでした。');
   }
 
+  // 回答先変更直後は状態が遅れることがあるため再オープンしてから公開（回答受付）を試す
   try {
-    form.setAcceptingResponses(true);
-    log_('フォームを回答受付中に設定しました。');
-  } catch (eAccept) {
+    form = FormApp.openById(formId);
+  } catch (_) {}
+  detail.formAcceptingResponsesOk = setFormAcceptingResponsesWithRetry_(form, formId, log_);
+  if (detail.formAcceptingResponsesOk) {
+    log_('フォームを回答受付中（公開相当）に設定しました。');
+  } else {
     log_(
-      'setAcceptingResponses 失敗（続行）: ' + eAccept.message +
-      ' — フォーム編集画面で「回答を受け付ける」を手動でオンにしてください。'
+      'setAcceptingResponses が自動で有効化できませんでした。フォーム編集画面で「回答を受け付ける」を手動でオンにしてください。'
     );
   }
 
@@ -188,11 +218,15 @@ function postCopySetup(formId, opSsId) {
     ? '年度セットアップ完了（回答先・トリガー・シート整理）'
     : '年度セットアップは一部完了。要確認あり';
 
-  summary += '\n\n【手動：フォーム公開】\n';
-  summary += '「設定」シート →「GoogleFormID」行のB列（青いリンク）をクリック\n';
-  summary += '→ フォーム編集が開く\n';
-  summary += '→ 上部「設定」（歯車）→「回答」タブ →「このフォームは回答を受け付けています」をオン\n';
-  summary += '（自動処理でオンにならない場合は上記のみお願いします）';
+  if (detail.formAcceptingResponsesOk) {
+    summary += '\n\n・フォームは「回答を受け付ける」状態に自動設定しました（公開して受付開始）。';
+  } else {
+    summary += '\n\n【手動：フォーム公開】\n';
+    summary += '「設定」シート →「GoogleFormID」行のB列（青いリンク）をクリック\n';
+    summary += '→ フォーム編集が開く\n';
+    summary += '→ 上部「設定」（歯車）→「回答」タブ →「このフォームは回答を受け付けています」をオン\n';
+    summary += '（組織制限等で自動設定できなかった場合のみ上記をお願いします）';
+  }
 
   return { success: success, summary: summary, detail: detail };
 }

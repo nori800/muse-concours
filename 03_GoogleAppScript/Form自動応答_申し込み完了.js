@@ -267,7 +267,7 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
     } else {
       parts.push('参加内容はありません。');
     }
-    return parts.join('\n\n');
+    return parts.join('\n');
   }
   
   function buildMovieNoLine_(values) {

@@ -99,7 +99,7 @@ const CONFIG_STUDENT_ROSTER = {
       duration: ["b.演奏時間（分:秒）"],
     },
     c: {
-      kind: [], // cは参加種別が無い想定
+      kind: ["c.参加種別"], // リサイタル等は正本で c.参加種別 を補完（例: ピアノ部門）
       venue: ["c.参加会場"],
       grade: ["c.学年"],
       course: ["c.コース"],

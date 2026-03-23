@@ -28,8 +28,8 @@ function onOpen() {
     .addItem('審査｜審査員用採点用紙を生成', 'runGenerateScoringPaper')
     .addItem('審査｜採点表を生成',           'runGenerateScoringTables')
     .addSeparator()
-    .addItem('賞状｜表彰状データを更新', 'updateCertificateData')
     .addItem('賞状｜賞状を生成',         'generateCertificatePDF')
+    .addItem('賞状｜表彰状データを更新（採点後、一覧で表示させたい場合のみ）', 'updateCertificateData')
     .addToUi();
 
   ui.createMenu('動画審査')

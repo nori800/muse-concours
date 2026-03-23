@@ -345,6 +345,9 @@ function getDisplayOrderMaster() {
  * 対応パターン:
  *   '【a】演奏審査（課題曲の部）' → '課題曲'
  *   '【b】演奏審査（自由曲の部）' → '自由曲'
+ *   '【a】演奏審査_課題曲_ピアノ' → '課題曲'（新フォーム・アンダースコア）
+ *   '【c】演奏審査_自由曲_うた'   → '自由曲'
+ *   '【f】動画審査_課題曲_ピアノ' → '動画審査'
  *   '【c】動画審査の部'           → '動画審査'
  *   '【d】リサイタルの部'         → 'リサイタル'
  *   '【a】課題曲の部'             → '課題曲'  (旧形式も対応)
@@ -361,15 +364,23 @@ function parseDivision(rawValue) {
   // 【x】 を除去
   s = s.replace(/【[a-zA-Zａ-ｚＡ-Ｚ]】/g, '').trim();
 
-  // 「演奏審査（○○の部）」形式から○○を抽出
+  // 「演奏審査（○○の部）」形式から○○を抽出（正本マッピング後の従来表記）
   var match = s.match(/演奏審査[（(](.+?)の部[）)]/);
   if (match) {
     return match[1].trim();
   }
 
-  // 「動画審査の部」→「動画審査」
+  // 動画審査（アンダースコア形式は「演奏審査」と誤爆しないよう先に判定）
   if (s.indexOf('動画審査') >= 0) {
     return '動画審査';
+  }
+
+  // 新フォーム: 演奏審査_課題曲_* / 演奏審査_自由曲_*
+  if (s.indexOf('演奏審査_課題曲') >= 0) {
+    return '課題曲';
+  }
+  if (s.indexOf('演奏審査_自由曲') >= 0) {
+    return '自由曲';
   }
 
   // 「リサイタルの部」→「リサイタル」
@@ -381,6 +392,27 @@ function parseDivision(rawValue) {
   s = s.replace(/の部$/g, '').trim();
 
   return s;
+}
+
+/**
+ * 審査・部門の生データから、末尾 _ピアノ / _うた で参加種別（ピアノ／うた）を推定する。
+ * 名簿の「参加種別」列が空のときの補完用（新フォームの1問に部門+楽器が含まれる場合）。
+ *
+ * @param {string} rawValue 審査・部門の生データ
+ * @returns {string} ピアノ / うた / 空
+ */
+function parseInstrumentCategoryFromDivisionRaw_(rawValue) {
+  var s = String(rawValue || '').trim();
+  if (!s) return '';
+  s = s.replace(/【[a-zA-Zａ-ｚＡ-Ｚ]】/g, '').trim();
+  if (!s) return '';
+
+  var parts = s.split('_');
+  var last = parts[parts.length - 1];
+  if (last === 'ピアノ') return 'ピアノ';
+  if (last === 'うた') return 'うた';
+
+  return '';
 }
 
 /**
@@ -581,9 +613,10 @@ function getParticipants() {
     var rawCourse = getValueFromRow(row, headerMap, PC.COURSE, false);
     var parsed = parseCourseColumn(rawCourse);
 
-    // 参加種別列が独立している場合はそちらを優先
+    // 参加種別列が独立している場合はそちらを優先。無ければ審査・部門末尾 _ピアノ/_うた を補完
     var categoryDirect = getValueFromRow(row, headerMap, PC.CATEGORY, false);
-    var category = categoryDirect || parsed.category;
+    var categoryFromDivision = parseInstrumentCategoryFromDivisionRaw_(rawDivision);
+    var category = categoryDirect || categoryFromDivision || parsed.category;
     // 種別を正規化（「ピアノ部門」→「ピアノ」）
     category = normalizeCategory(category);
     var course = parsed.course;
@@ -672,6 +705,9 @@ function test_parsers() {
   Logger.log('【c】動画審査の部 → ' + parseDivision('【c】動画審査の部'));
   Logger.log('【a】課題曲の部 → ' + parseDivision('【a】課題曲の部'));
   Logger.log('課題曲 → ' + parseDivision('課題曲'));
+  Logger.log('【a】演奏審査_課題曲_ピアノ → ' + parseDivision('【a】演奏審査_課題曲_ピアノ'));
+  Logger.log('【h】動画審査_自由曲_うた → ' + parseDivision('【h】動画審査_自由曲_うた'));
+  Logger.log('種別推定(_ピアノ) → ' + parseInstrumentCategoryFromDivisionRaw_('【a】演奏審査_課題曲_ピアノ'));
 
   Logger.log('=== normalizeCategory テスト ===');
   Logger.log('ピアノ部門 → ' + normalizeCategory('ピアノ部門'));
