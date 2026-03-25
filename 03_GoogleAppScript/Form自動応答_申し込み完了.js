@@ -39,8 +39,30 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
       const pattern = new RegExp('{{' + escapeRegExp_(key) + '}}', 'g');
       body = body.replace(pattern, replacements[key]);
     }
-  
-    GmailApp.sendEmail(to, subject, body);
+
+    // 受信者に表示される送信者名（Gmail の「名前」欄）。実際の送信元アカウントはスクリプト実行ユーザー。
+    const MAIL_SENDER_DISPLAY_NAME = 'ミューズ事務局';
+
+    // ---------- Bcc（本番までオフ） ----------
+    // 入力する場所: 下の BCC_MAIL_ADDRESS_1 / BCC_MAIL_ADDRESS_2 にメールアドレス（文字列）を入れる。
+    // 本番で Bcc を有効にする: USE_BCC_ON_SEND を true に変更（false の間は Bcc しません＝コメントアウトと同じ運用）。
+    const BCC_MAIL_ADDRESS_1 = '';
+    const BCC_MAIL_ADDRESS_2 = '';
+    const USE_BCC_ON_SEND = false; // 本番: true
+
+    const sendOptions = {
+      name: MAIL_SENDER_DISPLAY_NAME
+    };
+    if (USE_BCC_ON_SEND) {
+      const bccList = [BCC_MAIL_ADDRESS_1, BCC_MAIL_ADDRESS_2]
+        .map(function (a) { return String(a || '').trim(); })
+        .filter(function (a) { return a; });
+      if (bccList.length) {
+        sendOptions.bcc = bccList.join(',');
+      }
+    }
+
+    GmailApp.sendEmail(to, subject, body, sendOptions);
   }
 
   /**
