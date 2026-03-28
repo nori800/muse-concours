@@ -28,6 +28,17 @@ function onVideoFormSubmit(e) {
   });
 
   try {
+    appendVideoUrlFormToMeiboSheet_(e);
+    formSubmitTraceLog_("meibo", "ok");
+  } catch (meiboErr) {
+    formSubmitTraceLog_(
+      "meibo",
+      "error: " + meiboErr.message,
+      meiboErr.stack || null
+    );
+  }
+
+  try {
     sendApplicationCompleteEmailOnFormSubmit_(e);
     formSubmitTraceLog_("mail", "sent");
   } catch (err) {

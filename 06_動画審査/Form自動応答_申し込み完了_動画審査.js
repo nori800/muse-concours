@@ -284,10 +284,10 @@ function buildVideoSubmissionConfirmationInfo_(values) {
 }
 
 /**
- * メール本文の {{動画受付番号行}} 用（1行。空なら空文字）
- * 優先: 列「動画受付番号」→ 参加種別に応じた a.〜d.動画受付番号 → いずれかの分岐列のみ値がある場合
+ * 動画受付番号の値のみ（プレフィックスなし）。名簿・メール {{動画受付番号行}} 兼用。
+ * 優先: 列「動画受付番号」→ 参加種別に応じた a.〜d.動画受付番号 → 分岐列のいずれか → 審査番号系
  */
-function buildVideoMovieNoLine_(values) {
+function getVideoMovieReceptionNumberPlain_(values) {
   var movieNo = getValue_(values, "動画受付番号");
   var prefix = "";
   if (!movieNo) {
@@ -313,7 +313,14 @@ function buildVideoMovieNoLine_(values) {
       }
     }
   }
-  return movieNo ? "動画受付番号：" + movieNo : "";
+  return movieNo ? String(movieNo).trim() : "";
+}
+
+/**
+ * メール本文の {{動画受付番号行}} 用（値のみ。ドキュメント側で「動画受付番号：」等を記載する）
+ */
+function buildVideoMovieNoLine_(values) {
+  return getVideoMovieReceptionNumberPlain_(values);
 }
 
 /**
