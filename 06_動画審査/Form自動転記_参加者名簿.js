@@ -2,6 +2,7 @@
  * 動画URL・楽譜提出フォーム → シート「名簿」への1行追加
  * 同一プロジェクト内の buildMergedValuesForEmail_ / getValue_ / getScopedValue_ /
  * resolveVideoTypePrefix_ / getVideoMovieReceptionNumberPlain_ / getSettingValue_ を利用する。
+ * 名簿「審査・部門」はフォーム「動画審査時期」を優先（空なら設定シート「審査・部門」のB列にフォールバック）。
  */
 
 var VIDEO_MEIBO_SHEET_NAME_ = "名簿";
@@ -102,7 +103,7 @@ function buildMeiboRowFromVideoForm_(values, settingSheet) {
   var leader = getValue_(values, "指導者氏名");
   var mail = getValue_(values, "メールアドレス");
   var participant = getValue_(values, "参加者氏名");
-  var division = getSettingValue_(settingSheet, "審査・部門");
+  var division = resolveMeiboDivisionFromFormOrSettings_(values, settingSheet);
 
   var rawType =
     getValue_(values, "参加種別") || getValue_(values, "参加種別（選択）");
@@ -130,6 +131,15 @@ function buildMeiboRowFromVideoForm_(values, settingSheet) {
     piece,
     yuepu,
   ];
+}
+
+/**
+ * 名簿「審査・部門」＝フォーム「動画審査時期」。未回答・旧フォーム向けに設定シートをフォールバック。
+ */
+function resolveMeiboDivisionFromFormOrSettings_(values, settingSheet) {
+  var v = getValue_(values, "動画審査時期");
+  if (v) return v;
+  return getSettingValue_(settingSheet, "審査・部門");
 }
 
 /**
