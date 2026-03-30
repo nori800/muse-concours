@@ -57,6 +57,31 @@ function getSettings() {
 }
 
 /**
+ * 00_設定の共有 URL または純 ID から Drive のファイル・フォルダ ID を取り出す。
+ * @param {string} raw
+ * @returns {string}
+ */
+function extractDriveFileIdFromSetting_(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return '';
+  var patterns = [
+    /\/forms\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/document\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/presentation\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/folders\/([a-zA-Z0-9_-]+)/i,
+    /[?&]id=([a-zA-Z0-9_-]+)/i
+  ];
+  for (var i = 0; i < patterns.length; i++) {
+    var m = s.match(patterns[i]);
+    if (m) return m[1];
+  }
+  if (!/[\/]/.test(s) && /^[a-zA-Z0-9_-]+$/.test(s)) return s;
+  return '';
+}
+
+/**
  * 運営DBのスプレッドシートオブジェクトを返す。
  * 00_設定 の「申し込み管理シートファイルID」で openById する。
  *
@@ -64,15 +89,16 @@ function getSettings() {
  */
 function getDbSpreadsheet() {
   var settings = getSettings();
-  var dbId = settings['申し込み管理シートファイルID'];
-  if (!dbId || String(dbId).trim() === '') {
+  var dbIdRaw = String(settings['申し込み管理シートファイルID'] || '').trim();
+  var dbId = extractDriveFileIdFromSetting_(dbIdRaw) || dbIdRaw;
+  if (!dbId) {
     throw new Error(
       '申し込み管理シートファイルID が設定されていません。' +
       '00_設定シートに申し込み管理シートのスプレッドシートIDを入力してください。'
     );
   }
   try {
-    return SpreadsheetApp.openById(String(dbId).trim());
+    return SpreadsheetApp.openById(dbId);
   } catch (e) {
     throw new Error(
       '運営DBを開けませんでした（ID: ' + dbId + '）。' +

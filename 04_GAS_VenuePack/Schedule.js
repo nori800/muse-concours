@@ -140,16 +140,18 @@ function generateSchedule() {
  * @private
  */
 function findTemplateFile_(folderId, templateName) {
+  var raw = String(folderId || '').trim();
+  var id = extractDriveFileIdFromSetting_(raw) || raw;
   var folder;
   try {
-    folder = DriveApp.getFolderById(folderId);
+    folder = DriveApp.getFolderById(id);
   } catch (e) {
     throw new Error(
       'テンプレートフォルダを開けませんでした。\n\n' +
       '【確認事項】\n' +
       '1. 00_設定の「03_審査テンプレートフォルダID」が正しいか確認してください\n' +
       '2. フォルダへのアクセス権限があるか確認してください\n\n' +
-      '設定されているID: ' + folderId + '\n' +
+      '設定されている値: ' + raw + '\n' +
       '詳細: ' + e.message
     );
   }

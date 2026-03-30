@@ -12,6 +12,7 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
     // A列キー優先（00_申し込み管理シートの設定）、無ければ従来の B7/B8
     let docId = getSettingValue_(settingSheet, '50_申込完了｜自動応答メール本文ファイルID');
     if (!docId) docId = String(settingSheet.getRange('B7').getValue() || '').trim();
+    docId = parseGoogleDocIdFromSetting_(docId) || docId;
     let subject = getSettingValue_(settingSheet, '自動応答メール件名（申し込み時）');
     if (!subject) subject = String(settingSheet.getRange('B8').getValue() || '').trim();
   
@@ -327,3 +328,17 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
       .trim()
       .replace(/^【[A-Za-z0-9]+】\s*/, '');
   }
+
+/**
+ * 設定セル（共有 URL または純 ID）から Google ドキュメントのファイル ID を取り出す。
+ * @param {string} raw
+ * @returns {string}
+ */
+function parseGoogleDocIdFromSetting_(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/\/document\/d\/([a-zA-Z0-9_-]+)/i);
+  if (m) return m[1];
+  if (!/[\/]/.test(s) && /^[a-zA-Z0-9_-]+$/.test(s)) return s;
+  return '';
+}

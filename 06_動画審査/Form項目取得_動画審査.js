@@ -162,8 +162,11 @@ function exportFormItemsToSheet() {
   SpreadsheetApp.getUi().alert(`完了：${rows.length}件を「${CONFIG.OUT_SHEET_NAME}」へ出力しました。`);
 }
 
+/** 動画URL送付フォーム用（年度セットアップで転記）。無ければ従来の GoogleFormID を参照。 */
+const VIDEO_FORM_SETTING_KEYS_ = ['GoogleFormID_動画URL送付', 'GoogleFormID'];
+
 /**
- * 「設定」シートの「GoogleFormID」行からフォームIDを取得する。
+ * 「設定」シートの「GoogleFormID_動画URL送付」または「GoogleFormID」行からフォームIDを取得する。
  * B列はフォームIDのみ、または編集用URL（https://docs.google.com/forms/d/.../edit）のどちらでも可。
  */
 function getFormIdFromSettings_(ss) {
@@ -172,22 +175,26 @@ function getFormIdFromSettings_(ss) {
     throw new Error('「設定」シートが見つかりません。');
   }
   const data = sheet.getDataRange().getValues();
-  for (let i = 0; i < data.length; i++) {
-    if (String(data[i][0]).trim() === 'GoogleFormID') {
+  for (let k = 0; k < VIDEO_FORM_SETTING_KEYS_.length; k++) {
+    const wantKey = VIDEO_FORM_SETTING_KEYS_[k];
+    for (let i = 0; i < data.length; i++) {
+      if (String(data[i][0]).trim() !== wantKey) continue;
       const raw = String(data[i][1] || '').trim();
       if (!raw) {
-        throw new Error('設定シートの「GoogleFormID」が空です。B列にフォームのURLまたはIDを入力してください。');
+        throw new Error(
+          '設定シートの「' + wantKey + '」が空です。B列にフォームのURLまたはIDを入力してください。'
+        );
       }
       const id = parseGoogleFormIdFromSetting_(raw);
       if (!id) {
-        throw new Error('設定シートの「GoogleFormID」からフォームIDを解釈できませんでした。');
+        throw new Error('設定シートの「' + wantKey + '」からフォームIDを解釈できませんでした。');
       }
       return id;
     }
   }
   throw new Error(
-    '設定シートに「GoogleFormID」行が見つかりません。\n' +
-    'A列に「GoogleFormID」、B列にフォームのURLまたはIDを入力してください。'
+    '設定シートに「GoogleFormID_動画URL送付」または「GoogleFormID」行が見つかりません。\n' +
+    'A列にいずれかのキー、B列にフォームのURLまたはIDを入力してください。'
   );
 }
 

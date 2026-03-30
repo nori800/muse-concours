@@ -36,16 +36,19 @@ function setupAllVenues() {
     return;
   }
 
-  var templateFolderID = getSettingValue_(settingsSheet, '03_審査テンプレートフォルダID');
-  var venueFolderID    = getSettingValue_(settingsSheet, '10_会場審査フォルダID');
-  var videoFolderID    = getSettingValue_(settingsSheet, '30_動画審査フォルダID');
+  var templateFolderRaw = getSettingValue_(settingsSheet, '03_審査テンプレートフォルダID');
+  var venueFolderRaw    = getSettingValue_(settingsSheet, '10_会場審査フォルダID');
+  var videoFolderRaw    = getSettingValue_(settingsSheet, '30_動画審査フォルダID');
+  var templateFolderID = extractDriveFileIdFromSetting_(templateFolderRaw) || templateFolderRaw;
+  var venueFolderID    = extractDriveFileIdFromSetting_(venueFolderRaw) || venueFolderRaw;
+  var videoFolderID    = extractDriveFileIdFromSetting_(videoFolderRaw) || videoFolderRaw;
   var year             = getSettingValue_(settingsSheet, '年度');
   var dbId             = ss.getId();
 
   var missingKeys = [];
-  if (!templateFolderID) missingKeys.push('03_審査テンプレートフォルダID');
-  if (!venueFolderID)    missingKeys.push('10_会場審査フォルダID');
-  if (!videoFolderID)    missingKeys.push('30_動画審査フォルダID');
+  if (!templateFolderRaw) missingKeys.push('03_審査テンプレートフォルダID');
+  if (!venueFolderRaw)    missingKeys.push('10_会場審査フォルダID');
+  if (!videoFolderRaw)    missingKeys.push('30_動画審査フォルダID');
   if (!year)             missingKeys.push('年度');
 
   if (missingKeys.length > 0) {
@@ -111,7 +114,7 @@ function setupAllVenues() {
       'エラー',
       '03_審査テンプレートフォルダを開けませんでした。\n' +
       '設定シートの「03_審査テンプレートフォルダID」が正しいか確認してください。\n\n' +
-      'フォルダID: ' + templateFolderID + '\n詳細: ' + e.message,
+      'フォルダID/URL: ' + templateFolderRaw + '\n詳細: ' + e.message,
       ui.ButtonSet.OK
     );
     return;
@@ -137,7 +140,7 @@ function setupAllVenues() {
       'エラー',
       '10_会場審査フォルダを開けませんでした。\n' +
       '設定シートの「10_会場審査フォルダID」が正しいか確認してください。\n\n' +
-      'フォルダID: ' + venueFolderID + '\n詳細: ' + e.message,
+      'フォルダID/URL: ' + venueFolderRaw + '\n詳細: ' + e.message,
       ui.ButtonSet.OK
     );
     return;
@@ -151,7 +154,7 @@ function setupAllVenues() {
       'エラー',
       '30_動画審査フォルダを開けませんでした。\n' +
       '設定シートの「30_動画審査フォルダID」が正しいか確認してください。\n\n' +
-      'フォルダID: ' + videoFolderID + '\n詳細: ' + e.message,
+      'フォルダID/URL: ' + videoFolderRaw + '\n詳細: ' + e.message,
       ui.ButtonSet.OK
     );
     return;
@@ -183,7 +186,7 @@ function setupAllVenues() {
     currentCount++;
     var venueName = venueList[j];
     var result = setupSingleVenue_(
-      ss, templateFile, venueFolder, venueName, year, dbId, templateFolderID, currentCount, totalCount
+      ss, templateFile, venueFolder, venueName, year, dbId, templateFolderRaw, currentCount, totalCount
     );
     if (result.success) {
       results.push('✓ [会場] ' + venueName + ' → ' + result.fileName);
@@ -199,7 +202,7 @@ function setupAllVenues() {
     currentCount++;
     var videoVenueName = videoList[k];
     var videoResult = setupSingleVenue_(
-      ss, templateFile, videoFolder, videoVenueName, year, dbId, templateFolderID, currentCount, totalCount
+      ss, templateFile, videoFolder, videoVenueName, year, dbId, templateFolderRaw, currentCount, totalCount
     );
     if (videoResult.success) {
       results.push('✓ [動画] ' + videoVenueName + ' → ' + videoResult.fileName);
@@ -231,7 +234,7 @@ function setupAllVenues() {
  * @param {string} venueName 会場名
  * @param {string} year 年度
  * @param {string} dbId 申し込み管理シートのID
- * @param {string} templateFolderID テンプレートフォルダID
+ * @param {string} templateFolderID テンプレートフォルダ（設定に記録する URL または ID）
  * @param {number} current 現在の処理番号
  * @param {number} total 全体の処理数
  * @returns {{success: boolean, skipped: boolean, fileName: string, error: string}}
@@ -306,6 +309,32 @@ function getSettingValue_(sheet, key) {
       return String(data[i][1] || '').trim();
     }
   }
+  return '';
+}
+
+/**
+ * 設定セルの共有 URL または純 ID から Drive のファイル・フォルダ ID を取り出す。
+ * @param {string} raw
+ * @returns {string}
+ * @private
+ */
+function extractDriveFileIdFromSetting_(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return '';
+  var patterns = [
+    /\/forms\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/document\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/presentation\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/folders\/([a-zA-Z0-9_-]+)/i,
+    /[?&]id=([a-zA-Z0-9_-]+)/i
+  ];
+  for (var i = 0; i < patterns.length; i++) {
+    var m = s.match(patterns[i]);
+    if (m) return m[1];
+  }
+  if (!/[\/]/.test(s) && /^[a-zA-Z0-9_-]+$/.test(s)) return s;
   return '';
 }
 

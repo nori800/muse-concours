@@ -6,11 +6,46 @@
 const SHEET_SETTINGS = '設定';
 const SHEET_MASTER = '作成マスタ';
 
+/** 申し込み管理ブック等へ「設定」シートを転記する対象（作成マスタの「キー」列と一致させる） */
+const SETUP_SETTING_FILE_KEYS = ['APPLY_SHEET', 'OPS_SHEET'];
+
+/**
+ * 動画系テンプレのコピー先（作成マスタの「親キー」より優先）
+ * - VIDEO_FORM → FORM（01_1申し込みForm 配下）
+ * - VIDEO_URL_MGMT_SS → OPS（02_申し込み管理 配下）
+ */
+function effectiveParentKeyForRow_(rowKey, sheetParentKey) {
+  if (rowKey === 'VIDEO_FORM') {
+    return 'FORM';
+  }
+  if (rowKey === 'VIDEO_URL_MGMT_SS') {
+    return 'OPS';
+  }
+  return sheetParentKey;
+}
+
+/**
+ * スプレッドシートを開いたとき。clasp push 直後はタブを閉じて開き直すか、一度リロードすると表示されやすい。
+ * 初回はエディタから buildSetupMenu_ を実行して権限承認すると確実。
+ */
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu('初期セットアップ')
-    .addItem('テンプレートフォルダのコピー', 'runYearSetup')
-    .addToUi();
+  buildSetupMenu_();
+}
+
+/** アドオンインストール時（コンテナバインドでも手動でトリガー作成した場合など） */
+function onInstall() {
+  buildSetupMenu_();
+}
+
+function buildSetupMenu_() {
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu('初期セットアップ')
+      .addItem('テンプレートフォルダのコピー', 'runYearSetup')
+      .addToUi();
+  } catch (e) {
+    // 権限未承認・getUi 非対応コンテキストではメニューを付けられない
+  }
 }
 
 function runYearSetup() {
@@ -49,9 +84,9 @@ function runYearSetup() {
 
       const type = normalize_(row['種別']);
       const key = normalize_(row['キー']);
-      const parentKey = normalize_(row['親キー']);
+      const parentKey = effectiveParentKeyForRow_(key, normalize_(row['親キー']));
       const createName = replacePlaceholders_(row['作成名'], settings);
-      const sourceFileId = String(row['元ファイルID'] || '').trim();
+      const sourceFileId = extractDriveFileId_(row['元ファイルURL']);
       const copyFileName = replacePlaceholders_(row['コピー後ファイル名'], settings);
 
       if (!folderMap[parentKey]) {
@@ -67,6 +102,10 @@ function runYearSetup() {
           folderMap[key] = folder;
           newId = folder.getId();
         } else if (type === 'COPY_FILE' || type === 'COPY_FORM') {
+          if (!sourceFileId) {
+            throw new Error('元ファイルURL からファイルIDを解釈できません（ID または docs.google.com / drive.google.com のURLを指定してください）');
+          }
+          assertCopySourceType_(type, sourceFileId);
           const copiedFile = copyFileIfNotExists_(sourceFileId, copyFileName, parentFolder);
           newId = copiedFile.id;
           if (type === 'COPY_FILE') {
@@ -81,11 +120,10 @@ function runYearSetup() {
           throw new Error(`未対応の種別です: ${type}`);
         }
 
-        // IDを記録
+        // IDを記録（idMap は常に生ID。作成マスタの「コピー後URL」は開きやすいよう URL 表記）
         if (newId) {
           idMap[key] = newId;
-          // 作成マスタの「コピー後ID」（7列目）に反映
-          masterSheet.getRange(item.rowNumber, 7).setValue(newId);
+          masterSheet.getRange(item.rowNumber, 7).setValue(driveResourceOpenUrl_(type, newId));
         }
 
         unresolved.splice(i, 1);
@@ -103,11 +141,21 @@ function runYearSetup() {
     }
   }
 
-  // 作成された管理用ファイル（申し込み管理・運営管理）への転記処理を実行
-  const targetKeys = ['APPLY_SHEET', 'OPS_SHEET'];
-  targetKeys.forEach(key => {
-    if (idMap[key]) {
-      setupSettingSheet_(idMap[key], idMap, settings);
+  // 作成された管理用スプレッドシートへの転記（同一ファイルIDは1回だけ）
+  const setupIdsDone = {};
+  SETUP_SETTING_FILE_KEYS.forEach(mapKey => {
+    const rawId = idMap[mapKey];
+    if (!rawId || setupIdsDone[rawId]) {
+      return;
+    }
+    setupIdsDone[rawId] = true;
+    try {
+      const f = DriveApp.getFileById(rawId);
+      if (f.getMimeType() === 'application/vnd.google-apps.spreadsheet') {
+        setupSettingSheet_(rawId, idMap, settings);
+      }
+    } catch (e) {
+      console.warn('設定転記スキップ: ' + mapKey + ' / ' + e.message);
     }
   });
 
@@ -115,7 +163,9 @@ function runYearSetup() {
 }
 
 /**
- * 指定されたファイルの「設定」シートにID類を転記する
+ * 指定されたファイルの「設定」シートにフォルダ・フォーム・シート等の参照を転記する（B列は開ける URL）。
+ * 既存の A列キーがあれば B列のみ更新し、ないキーは末尾に追記する（手動追加行を消さない）。
+ * 作成マスタに AUTO_REPLY_MAIL_DOC（COPY_FILE 等）がある場合は 50_… メール本文ドキュメントも URL で転記する。
  */
 function setupSettingSheet_(fileId, idMap, settings) {
   try {
@@ -125,36 +175,66 @@ function setupSettingSheet_(fileId, idMap, settings) {
       sheet = ss.insertSheet('設定');
     }
 
-    // 既存のデータを取得して、特定の項目を保持する
     const range = sheet.getDataRange();
     const values = range.getValues();
-    let existingJudgeId = '';
+    const keyToRow1 = {};
 
-    // 「03_審査テンプレートフォルダID」という項目を探す
     for (let i = 0; i < values.length; i++) {
-      if (String(values[i][0]).trim() === '03_審査テンプレートフォルダID') {
-        existingJudgeId = values[i][1];
-        break;
+      const key = String(values[i][0] || '').trim();
+      if (key && keyToRow1[key] === undefined) {
+        keyToRow1[key] = i + 1;
       }
     }
 
-    // もし既存の値がなければ、今回の idMap から取得（バックアップ）
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, 2).setValues([['項目', '設定値']]);
+      keyToRow1['項目'] = 1;
+    }
+
+    let existingJudgeId = '';
+    const judgeRow = keyToRow1['03_審査テンプレートフォルダID'];
+    if (judgeRow) {
+      existingJudgeId = String(sheet.getRange(judgeRow, 2).getValue() || '').trim();
+    }
     if (!existingJudgeId) {
       existingJudgeId = idMap['JUDGE'] || '未作成';
     }
 
-    // 転記データの準備（03_審査テンプレートフォルダID は既存の値を優先）
-    const data = [
-      ['項目', '設定値'],
-      ['03_審査テンプレートフォルダID', existingJudgeId],
-      ['10_会場審査フォルダID', idMap['VENUE'] || '未作成'],
-      ['30_動画審査フォルダID', idMap['VIDEO'] || '未作成'],
-      ['GoogleFormID', idMap['ENTRY_FORM'] || '未作成'],
-      ['年度', settings.year]
+    const k50 = '50_申込完了｜自動応答メール本文ファイルID';
+    let v50 = '';
+    if (idMap['AUTO_REPLY_MAIL_DOC']) {
+      v50 = idMap['AUTO_REPLY_MAIL_DOC'];
+    } else if (keyToRow1[k50]) {
+      v50 = String(sheet.getRange(keyToRow1[k50], 2).getValue() || '').trim();
+    }
+
+    const updates = [
+      ['03_審査テンプレートフォルダID', driveOpenUrlFromIdOrUrl_(existingJudgeId)],
+      ['10_会場審査フォルダID', driveOpenUrlFromIdOrUrl_(idMap['VENUE'] || '未作成')],
+      ['30_動画審査フォルダID', driveOpenUrlFromIdOrUrl_(idMap['VIDEO'] || '未作成')],
+      ['GoogleFormID', driveOpenUrlFromIdOrUrl_(idMap['ENTRY_FORM'] || '未作成')],
+      ['年度', settings.year],
+      ['01_動画審査URL・楽譜管理シートID', driveOpenUrlFromIdOrUrl_(idMap['VIDEO_URL_MGMT_SS'] || '未作成')],
+      ['GoogleFormID_動画URL送付', driveOpenUrlFromIdOrUrl_(idMap['VIDEO_FORM'] || '未作成')]
     ];
 
-    sheet.getRange(1, 1, data.length, 2).setValues(data);
+    if (v50) {
+      updates.push([k50, driveOpenUrlFromIdOrUrl_(v50)]);
+    }
 
+    let appendStart = sheet.getLastRow() + 1;
+    for (let u = 0; u < updates.length; u++) {
+      const label = updates[u][0];
+      const val = updates[u][1];
+      const row1 = keyToRow1[label];
+      if (row1) {
+        sheet.getRange(row1, 2).setValue(val);
+      } else {
+        sheet.getRange(appendStart, 1, appendStart, 2).setValues([[label, val]]);
+        keyToRow1[label] = appendStart;
+        appendStart++;
+      }
+    }
   } catch (err) {
     console.error(`ファイルID(${fileId})への転記中にエラーが発生しました: ` + err.message);
   }
@@ -186,8 +266,11 @@ function getSettings_(ss) {
     }
   }
 
+  const rawParent = String(map['親フォルダID'] || '').trim();
+  const parentFolderId = extractDriveFileId_(rawParent) || rawParent;
+
   return {
-    parentFolderId: map['親フォルダID'] || '',
+    parentFolderId: parentFolderId,
     year: map['年度'] || ''
   };
 }
@@ -223,7 +306,7 @@ function getMasterRows_(ss) {
 
 function validateRequiredSettings_(settings) {
   if (!settings.parentFolderId) {
-    throw new Error('設定シートの「親フォルダID」が未入力です。');
+    throw new Error('設定シートの「親フォルダID」が未入力です（フォルダID または drive.google.com のフォルダURL）。');
   }
   if (!settings.year) {
     throw new Error('設定シートの「年度」が未入力です。');
@@ -231,7 +314,21 @@ function validateRequiredSettings_(settings) {
 }
 
 function validateMasterRows_(rows) {
-  const requiredHeaders = ['種別', 'キー', '親キー', '作成名', '元ファイルID', 'コピー後ファイル名', 'コピー後ID', '備考'];
+  const requiredHeaders = ['種別', 'キー', '親キー', '作成名', '元ファイルURL', 'コピー後ファイル名', 'コピー後URL', '備考'];
+
+  const usedKeys = {};
+  rows.forEach((row, idx) => {
+    const k = normalize_(row['キー']);
+    if (k) {
+      if (usedKeys[k]) {
+        throw new Error(
+          `作成マスタ ${idx + 2}行目: キー「${row['キー']}」が重複しています。` +
+            '各行で一意のキー（例: ENTRY_FORM, OPS_SHEET, VIDEO_FORM, VIDEO_URL_MGMT_SS, AUTO_REPLY_MAIL_DOC）にしてください。'
+        );
+      }
+      usedKeys[k] = true;
+    }
+  });
 
   rows.forEach((row, idx) => {
     requiredHeaders.forEach(header => {
@@ -261,8 +358,23 @@ function validateMasterRows_(rows) {
     }
 
     if (type === 'COPY_FILE' || type === 'COPY_FORM') {
-      if (!String(row['元ファイルID'] || '').trim()) {
-        throw new Error(`作成マスタ ${idx + 2}行目: ${type} は元ファイルIDが必須です。`);
+      const rawSrc = String(row['元ファイルURL'] || '').trim();
+      if (!rawSrc) {
+        throw new Error(`作成マスタ ${idx + 2}行目: ${type} は元ファイルURLが必須です。`);
+      }
+      const rawLower = rawSrc.toLowerCase();
+      if (rawLower.indexOf('/folders/') !== -1 || rawLower.indexOf('folderview?id=') !== -1) {
+        throw new Error(
+          `作成マスタ ${idx + 2}行目: 元ファイルURL が「フォルダ」のリンクです。` +
+            (type === 'COPY_FILE'
+              ? 'COPY_FILE にはテンプレの Googleスプレッドシートを開いたときのURL（…/spreadsheets/d/ファイルID/…）またはスプレッドシートのファイルIDを指定してください。'
+              : 'COPY_FORM には GoogleフォームのURL（…/forms/d/…）またはフォームIDを指定してください。')
+        );
+      }
+      if (!extractDriveFileId_(rawSrc)) {
+        throw new Error(
+          `作成マスタ ${idx + 2}行目: 元ファイルURL からIDを解釈できません。ファイルID（英数字）または Google の共有URLを指定してください。`
+        );
       }
       if (!String(row['コピー後ファイル名'] || '').trim()) {
         throw new Error(`作成マスタ ${idx + 2}行目: ${type} はコピー後ファイル名が必須です。`);
@@ -277,6 +389,44 @@ function getOrCreateFolder_(parentFolder, folderName) {
     return folders.next();
   }
   return parentFolder.createFolder(folderName);
+}
+
+/**
+ * COPY_FILE はスプレッドシート、COPY_FORM はフォームのみを元にできる。
+ */
+function assertCopySourceType_(copyType, sourceFileId) {
+  let file;
+  try {
+    file = DriveApp.getFileById(sourceFileId);
+  } catch (e) {
+    throw new Error(
+      '元ファイルにアクセスできません（共有設定またはURLの誤りの可能性）。' +
+        '実行している Google アカウントでそのファイルを開けるか確認し、スプレッドシート／フォーム本体のURL・IDを指定してください。 ' +
+        String(e.message || e)
+    );
+  }
+  const mime = file.getMimeType();
+  if (copyType === 'COPY_FILE') {
+    if (mime === 'application/vnd.google-apps.folder') {
+      throw new Error(
+        'COPY_FILE の元が「フォルダ」です。テンプレの Googleスプレッドシートを開き、アドレスバーの …/spreadsheets/d/ファイルID/… のURL（またはファイルID）を元ファイルURLに貼り付けてください。'
+      );
+    }
+    if (mime !== 'application/vnd.google-apps.spreadsheet') {
+      throw new Error(
+        'COPY_FILE の元は Googleスプレッドシートである必要があります。いまのMIME: ' + mime
+      );
+    }
+  } else if (copyType === 'COPY_FORM') {
+    if (mime === 'application/vnd.google-apps.folder') {
+      throw new Error(
+        'COPY_FORM の元が「フォルダ」です。Googleフォームの編集画面のURL（…/forms/d/…）またはフォームIDを指定してください。'
+      );
+    }
+    if (mime !== 'application/vnd.google-apps.form') {
+      throw new Error('COPY_FORM の元は Googleフォームである必要があります。いまのMIME: ' + mime);
+    }
+  }
 }
 
 function copyFileIfNotExists_(sourceFileId, newFileName, destinationFolder) {
@@ -324,4 +474,76 @@ function replacePlaceholders_(value, settings) {
 
 function normalize_(value) {
   return String(value || '').trim().toUpperCase();
+}
+
+/**
+ * 設定シート・作成マスタで、Drive のファイル／フォルダを指すセル用。
+ * 純粋な ID のほか、フォーム・スプレッドシート・ドキュメント・フォルダの共有URLから ID を抽出する。
+ */
+/**
+ * 設定シート転記用: 純ID・共有URL・未作成 をブラウザで開ける URL に揃える。
+ */
+function driveOpenUrlFromIdOrUrl_(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s === '未作成') {
+    return s;
+  }
+  const id = extractDriveFileId_(s);
+  if (!id) {
+    return s;
+  }
+  try {
+    const file = DriveApp.getFileById(id);
+    const url = file.getUrl();
+    if (url) {
+      return url;
+    }
+  } catch (e) {
+    // フォルダ等で getUrl が空の場合のフォールバック
+  }
+  return 'https://drive.google.com/drive/folders/' + id;
+}
+
+/**
+ * 作成マスタ「コピー後URL」列に書く表示用URL（ブラウザで開けるリンク）
+ */
+function driveResourceOpenUrl_(type, id) {
+  if (type === 'FOLDER') {
+    return 'https://drive.google.com/drive/folders/' + id;
+  }
+  try {
+    const file = DriveApp.getFileById(id);
+    const url = file.getUrl();
+    return url || id;
+  } catch (e) {
+    return id;
+  }
+}
+
+function extractDriveFileId_(raw) {
+  const s = String(raw || '').trim();
+  if (!s) {
+    return '';
+  }
+
+  const patterns = [
+    /\/forms\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/document\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/presentation\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /\/folders\/([a-zA-Z0-9_-]+)/i,
+    /[?&]id=([a-zA-Z0-9_-]+)/i
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const m = s.match(patterns[i]);
+    if (m) {
+      return m[1];
+    }
+  }
+
+  if (!/[\/]/.test(s) && /^[a-zA-Z0-9_-]+$/.test(s)) {
+    return s;
+  }
+  return '';
 }
