@@ -18,7 +18,7 @@ function formSubmitTraceLog_(tag, message, meta) {
  *
  * 重要: 関数名を onFormSubmit にしないこと。
  * onFormSubmit は「簡易トリガー」として動き、GmailApp は使えないためメール送信が失敗する。
- * メニュー「動画提出メール」→「フォーム送信トリガーをインストール」で
+ * メニュー「セットアップ」→「動画受付のセットアップ」で登録する自動処理設定により
  * 本関数向けのインストール型トリガーを1回作成すること。
  */
 function onVideoFormSubmit(e) {
@@ -48,10 +48,12 @@ function onVideoFormSubmit(e) {
 }
 
 /**
- * スプレッドシートの「フォーム送信時」インストール型トリガーを onVideoFormSubmit に付与する（初回のみ）。
- * スプレッドシートを開いた状態で、メニューから実行するか、エディタから1回実行。
+ * フォーム送信時の自動処理設定（完了メール等）を登録する。通常は「動画受付のセットアップ」から呼ぶ。
+ * @param {boolean} [opt_silent] true のときダイアログなし（統合セットアップ用）
+ * @returns {{ created: boolean, existed: boolean }}
  */
-function ensureVideoFormSubmitTrigger() {
+function ensureVideoFormSubmitTrigger(opt_silent) {
+  var silent = Boolean(opt_silent);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) {
     throw new Error("スプレッドシートを開いた状態で実行してください。");
@@ -65,26 +67,32 @@ function ensureVideoFormSubmitTrigger() {
       t.getHandlerFunction() === fn &&
       t.getEventType() === ScriptApp.EventType.ON_FORM_SUBMIT
     ) {
-      try {
-        SpreadsheetApp.getUi().alert(
-          "既にインストール型トリガーがあります。\n関数: " + fn
-        );
-      } catch (e0) {
-        Logger.log("ensureVideoFormSubmitTrigger: 既存トリガーあり " + fn);
+      if (!silent) {
+        try {
+          SpreadsheetApp.getUi().alert(
+            "確認",
+            "自動処理設定（フォーム送信時）は、すでに登録されています。",
+            SpreadsheetApp.getUi().ButtonSet.OK
+          );
+        } catch (e0) {
+          Logger.log("ensureVideoFormSubmitTrigger: 既存の自動処理設定あり handler=" + fn);
+        }
       }
-      return;
+      return { created: false, existed: true };
     }
   }
   ScriptApp.newTrigger(fn).forSpreadsheet(ss).onFormSubmit().create();
   var msg =
-    "インストール型トリガーを作成しました。\n関数: " +
-    fn +
-    "\n\n初回は権限の承認が必要です。旧「onFormSubmit」トリガーが残っていれば削除してください。";
-  try {
-    SpreadsheetApp.getUi().alert(msg);
-  } catch (e1) {
-    Logger.log("ensureVideoFormSubmitTrigger: " + msg);
+    "自動処理設定（フォーム送信時）を新規登録しました。\n初回は権限の承認が求められることがあります。\n簡易トリガー用の「onFormSubmit」が残っていれば、重複実行を避けるため削除してください。";
+  Logger.log("ensureVideoFormSubmitTrigger: handler=" + fn + " 作成済み");
+  if (!silent) {
+    try {
+      SpreadsheetApp.getUi().alert("完了", msg, SpreadsheetApp.getUi().ButtonSet.OK);
+    } catch (e1) {
+      Logger.log("ensureVideoFormSubmitTrigger: " + msg);
+    }
   }
+  return { created: true, existed: false };
 }
 
 /**
@@ -127,6 +135,57 @@ function getSettingValue_(sheet, key) {
     if (normalizeSettingKeyForLookup_(data[i][0]) === want) {
       return String(data[i][1] || "").trim();
     }
+  }
+  return "";
+}
+
+/**
+ * 設定シート（A=キー, B=値）。キーがあれば B を更新、なければ行追加。
+ * キー照合は normalizeSettingKeyForLookup_ と同じ（｜と|の揺れを吸収）。
+ */
+function setSettingValueOrAppendToSheet_(sheet, key, value) {
+  var lastRow = sheet.getLastRow();
+  var data = lastRow >= 1 ? sheet.getRange(1, 1, lastRow, 2).getValues() : [];
+  var want = normalizeSettingKeyForLookup_(key);
+  var i;
+  for (i = 0; i < data.length; i++) {
+    if (normalizeSettingKeyForLookup_(data[i][0]) === want) {
+      sheet.getRange(i + 1, 2).setValue(value);
+      return;
+    }
+  }
+  sheet.appendRow([key, value]);
+}
+
+/**
+ * B 列が HYPERLINK / リッチテキストのみで getValues が空でも URL を取得する。
+ * A 列キーは normalizeSettingKeyForLookup_ と同じ規則で一致させる。
+ */
+function readSettingBUrlLikeValue_(sheet, key) {
+  var v = getSettingValue_(sheet, key);
+  if (v) return String(v).trim();
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 1) return "";
+  var want = normalizeSettingKeyForLookup_(key);
+  var data = sheet.getRange(1, 1, lastRow, 2).getValues();
+  var i;
+  for (i = 0; i < data.length; i++) {
+    if (normalizeSettingKeyForLookup_(data[i][0]) !== want) continue;
+    var cell = sheet.getRange(i + 1, 2);
+    try {
+      var rt = cell.getRichTextValue();
+      if (rt) {
+        var runs = rt.getRuns();
+        var j;
+        for (j = 0; j < runs.length; j++) {
+          var link = runs[j].getLinkUrl();
+          if (link) return String(link).trim();
+        }
+      }
+    } catch (e0) {}
+    var disp = String(cell.getDisplayValue() || "").trim();
+    if (disp && disp.indexOf("http") === 0) return disp;
+    return String(cell.getValue() || "").trim();
   }
   return "";
 }

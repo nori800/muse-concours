@@ -6,8 +6,16 @@
 const SHEET_SETTINGS = '設定';
 const SHEET_MASTER = '作成マスタ';
 
-/** 申し込み管理ブック等へ「設定」シートを転記する対象（作成マスタの「キー」列と一致させる） */
+/** 申し込み管理・運営管理ブックへ「設定」シートを転記する対象（作成マスタの「キー」列と一致させる）
+ * 動画審査URL・楽譜管理シートは含めない。
+ */
 const SETUP_SETTING_FILE_KEYS = ['APPLY_SHEET', 'OPS_SHEET'];
+
+/**
+ * runYearSetup 内で「今コピーした申し込み管理シート」のスプレッドシート ID を保持する idMap 用の内部キー。
+ * 作成マスタの「キー」が APPLY_SHEET でなくても、コピー後ファイル名に「申し込み管理」が含まれればここに入る。
+ */
+const RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_ = '_RUN_YEAR_SETUP_COPIED_APPLY_SS_ID';
 
 /**
  * 動画系テンプレのコピー先（作成マスタの「親キー」より優先）
@@ -124,6 +132,41 @@ function runYearSetup() {
         if (newId) {
           idMap[key] = newId;
           masterSheet.getRange(item.rowNumber, 7).setValue(driveResourceOpenUrl_(type, newId));
+          // 申し込み管理シートのコピー結果を明示記録（キー名が APPLY_SHEET と一致しないマスタでも動画側ポインタに使う）
+          if (type === 'COPY_FILE') {
+            try {
+              const copiedDriveFile = DriveApp.getFileById(newId);
+              if (copiedDriveFile.getMimeType() === 'application/vnd.google-apps.spreadsheet') {
+                const nameForProbe = String(copyFileName || createName || '');
+                const treatAsApplyMgmt =
+                  key === 'APPLY_SHEET' || /申し込み管理/.test(nameForProbe);
+                if (treatAsApplyMgmt) {
+                  if (idMap[RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_]) {
+                    Logger.log(
+                      '[runYearSetup] 警告: 申し込み管理シート候補が複数あります。最後にコピーした ID で上書きします。' +
+                        ' 先行ID=' +
+                        idMap[RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_] +
+                        ' 今回key=' +
+                        key +
+                        ' ファイル名=' +
+                        nameForProbe
+                    );
+                  }
+                  idMap[RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_] = newId;
+                  Logger.log(
+                    '[runYearSetup] 申し込み管理シートのコピーIDを記録: key=' +
+                      key +
+                      ' コピー後ファイル名=' +
+                      nameForProbe +
+                      ' spreadsheetId=' +
+                      newId
+                  );
+                }
+              }
+            } catch (eProbe) {
+              Logger.log('[runYearSetup] 申し込み管理シート判定でエラー（続行）: ' + eProbe.message);
+            }
+          }
         }
 
         unresolved.splice(i, 1);
@@ -159,7 +202,113 @@ function runYearSetup() {
     }
   });
 
+  // 動画審査URL・楽譜管理シート側の「00_申し込み管理シートID」のみ更新（当該SSへの設定一括転記は行わない）
+  linkVideoMgmtApplyPointerAfterYearSetup_(idMap);
+
   SpreadsheetApp.getUi().alert('テンプレートフォルダのコピーと管理ファイルへの転記が完了しました。');
+}
+
+/** 動画管理ブック「設定」の A 列キー */
+const VIDEO_MGMT_APPLY_POINTER_KEY_FOR_YEAR_SETUP = '00_申し込み管理シートID';
+
+function normalizeSettingKeyForYearSetupVideoLink_(s) {
+  return String(s || '')
+    .trim()
+    .replace(/\u3000/g, ' ')
+    .replace(/\|/g, '\uFF5C');
+}
+
+function spreadsheetEditUrlFromId_YearSetup_(spreadsheetId) {
+  return 'https://docs.google.com/spreadsheets/d/' + String(spreadsheetId || '').trim() + '/edit';
+}
+
+/**
+ * 動画審査URL・楽譜管理シートの「設定」に、**今回 runYearSetup でコピーした**申し込み管理シートの URL を書く。
+ * 申し込み管理の ID は idMap['APPLY_SHEET'] ではなく、コピー処理で記録した RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_ を優先する。
+ *
+ * @param {Object<string, string>} idMap
+ */
+function linkVideoMgmtApplyPointerAfterYearSetup_(idMap) {
+  const TAG = '[linkVideoMgmtApplyPointer]';
+
+  Logger.log(TAG + ' idMap キー一覧: ' + Object.keys(idMap || {}).join(', '));
+  Logger.log(TAG + ' VIDEO_URL_MGMT_SS = "' + (idMap['VIDEO_URL_MGMT_SS'] || '') + '"');
+  Logger.log(
+    TAG +
+      ' 申し込み管理ID（コピー処理で記録）= "' +
+      (idMap[RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_] || '') +
+      '"'
+  );
+  Logger.log(TAG + ' 申し込み管理ID（キーAPPLY_SHEET）= "' + (idMap['APPLY_SHEET'] || '') + '"');
+
+  const videoSsId = String(idMap['VIDEO_URL_MGMT_SS'] || '').trim();
+  const applySsId = String(
+    idMap[RUN_YEAR_SETUP_COPIED_APPLY_SS_KEY_] || idMap['APPLY_SHEET'] || ''
+  ).trim();
+
+  if (!videoSsId) {
+    Logger.log(TAG + ' ★ VIDEO_URL_MGMT_SS が空のためスキップ。作成マスタのキー行を確認してください。');
+    return;
+  }
+  if (!applySsId) {
+    Logger.log(
+      TAG +
+        ' ★ 申し込み管理シートの ID が取得できません。COPY_FILE でスプレッドシートをコピーし、' +
+        'キーが APPLY_SHEET か、コピー後ファイル名に「申し込み管理」を含めてください。'
+    );
+    return;
+  }
+
+  const applyUrl = spreadsheetEditUrlFromId_YearSetup_(applySsId);
+  Logger.log(TAG + ' 動画管理SSへ書き込む申し込み管理URL: ' + applyUrl);
+
+  const want = normalizeSettingKeyForYearSetupVideoLink_(VIDEO_MGMT_APPLY_POINTER_KEY_FOR_YEAR_SETUP);
+
+  let videoSs;
+  try {
+    videoSs = SpreadsheetApp.openById(videoSsId);
+    Logger.log(TAG + ' 動画管理SS openById OK: "' + videoSs.getName() + '"');
+  } catch (eOpen) {
+    Logger.log(TAG + ' ★ 動画管理SS を開けません: ' + eOpen.message);
+    return;
+  }
+
+  try {
+    let sheet = videoSs.getSheetByName('設定');
+    if (!sheet) {
+      Logger.log(TAG + ' 「設定」が無いため新規作成します。');
+      sheet = videoSs.insertSheet('設定');
+    }
+
+    const lr = sheet.getLastRow();
+    Logger.log(TAG + ' 動画管理「設定」最終行: ' + lr);
+
+    let updated = 0;
+    if (lr >= 1) {
+      const colA = sheet.getRange(1, 1, lr, 1).getValues();
+      for (let i = 0; i < colA.length; i++) {
+        if (normalizeSettingKeyForYearSetupVideoLink_(colA[i][0]) === want) {
+          sheet.getRange(i + 1, 2).setValue(applyUrl);
+          updated++;
+          Logger.log(TAG + ' 行' + (i + 1) + ' の B を更新');
+        }
+      }
+    }
+    if (updated === 0) {
+      const lastCol = Math.max(sheet.getLastColumn(), 2);
+      if (lastCol >= 3) {
+        sheet.appendRow([VIDEO_MGMT_APPLY_POINTER_KEY_FOR_YEAR_SETUP, applyUrl, '']);
+      } else {
+        sheet.appendRow([VIDEO_MGMT_APPLY_POINTER_KEY_FOR_YEAR_SETUP, applyUrl]);
+      }
+      Logger.log(TAG + ' 該当キーなし → 行を追記');
+    }
+
+    SpreadsheetApp.flush();
+    Logger.log(TAG + ' 完了（更新 ' + updated + ' 行）');
+  } catch (err) {
+    Logger.log(TAG + ' ★ 書き込み失敗: ' + err.message);
+  }
 }
 
 /**
@@ -175,6 +324,10 @@ function setupSettingSheet_(fileId, idMap, settings) {
       sheet = ss.insertSheet('設定');
     }
 
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, 2).setValues([['項目', '設定値']]);
+    }
+
     const range = sheet.getDataRange();
     const values = range.getValues();
     const keyToRow1 = {};
@@ -184,11 +337,6 @@ function setupSettingSheet_(fileId, idMap, settings) {
       if (key && keyToRow1[key] === undefined) {
         keyToRow1[key] = i + 1;
       }
-    }
-
-    if (sheet.getLastRow() === 0) {
-      sheet.getRange(1, 1, 1, 2).setValues([['項目', '設定値']]);
-      keyToRow1['項目'] = 1;
     }
 
     let existingJudgeId = '';
@@ -212,10 +360,10 @@ function setupSettingSheet_(fileId, idMap, settings) {
       ['03_審査テンプレートフォルダID', driveOpenUrlFromIdOrUrl_(existingJudgeId)],
       ['10_会場審査フォルダID', driveOpenUrlFromIdOrUrl_(idMap['VENUE'] || '未作成')],
       ['30_動画審査フォルダID', driveOpenUrlFromIdOrUrl_(idMap['VIDEO'] || '未作成')],
-      ['GoogleFormID', driveOpenUrlFromIdOrUrl_(idMap['ENTRY_FORM'] || '未作成')],
+      ['参加申込Form編集用URL', driveOpenUrlFromIdOrUrl_(idMap['ENTRY_FORM'] || '未作成')],
       ['年度', settings.year],
       ['01_動画審査URL・楽譜管理シートID', driveOpenUrlFromIdOrUrl_(idMap['VIDEO_URL_MGMT_SS'] || '未作成')],
-      ['GoogleFormID_動画URL送付', driveOpenUrlFromIdOrUrl_(idMap['VIDEO_FORM'] || '未作成')]
+      ['動画URL送信Form編集用URL', driveOpenUrlFromIdOrUrl_(idMap['VIDEO_FORM'] || '未作成')]
     ];
 
     if (v50) {

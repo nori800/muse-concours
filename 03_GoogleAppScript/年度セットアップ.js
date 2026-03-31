@@ -2,12 +2,13 @@
  * 年度セットアップ（コピー直後に実行）
  *
  * 処理順:
- *   0) 設定シートに GoogleFormID を記録
+ *   0) 設定シートに「参加申込Form編集用URL」または「動画URL送信Form編集用URL」を記録
  *   1) フォームの回答先をこのスプレッドシートに設定
  *   2) onFormSubmit トリガーを作成（冪等）
- *   3) 回答用 URL を設定シートに必ず記録 → フォームを回答受付中（公開相当）に再試行付きで設定
- *   4) 回答シート名を「フォームの回答」に正規化
- *   5) 回答シートをスプレッドシートの最後に移動
+ *   3) 「参加申込Form回答用URL」または「動画URL送信Form回答用URL」を記録 → 公開はベストエフォート
+ *   4) 参加申込モード時、動画送信フォームが別行で設定されていれば「動画URL送信Form回答用URL」も記録
+ *   5) 回答シート名を「フォームの回答」に正規化
+ *   6) 回答シートをスプレッドシートの最後に移動
  *
  * 手動実行: メニュー「ミューズ管理」→「年度セットアップ（フォーム紐づけ・シート整理）」
  */
@@ -50,9 +51,16 @@ function setFormAcceptingResponsesWithRetry_(form, formId, log_) {
 /**
  * @param {string} formId GoogleフォームのID
  * @param {string} opSsId 運営管理スプレッドシートのID
+ * @param {Object} [options]
+ * @param {string} [options.canonicalEditKey] 設定に書く編集用URL行のキー
+ * @param {string} [options.mode] 'entry' | 'video'
  * @returns {{ success: boolean, summary: string, detail: Object }}
  */
-function postCopySetup(formId, opSsId) {
+function postCopySetup(formId, opSsId, options) {
+  options = options || {};
+  var canonicalEditKey = options.canonicalEditKey || '参加申込Form編集用URL';
+  var mode = options.mode || 'entry';
+
   var detail = {
     destinationSkipped: false,
     sheetsNormalized: [],
@@ -60,6 +68,7 @@ function postCopySetup(formId, opSsId) {
     errors: [],
     sheetWarnings: [],
     formAcceptingResponsesOk: false,
+    setRequireLoginFailed: false,
   };
 
   function log_(msg) {
@@ -70,7 +79,7 @@ function postCopySetup(formId, opSsId) {
   opSsId = String(opSsId || '').trim();
 
   if (!formId) {
-    throw new Error('postCopySetup: formId が空です。設定シートの GoogleFormID を確認してください。');
+    throw new Error('postCopySetup: formId が空です。設定シートの「参加申込Form編集用URL」等を確認してください。');
   }
   if (!opSsId) {
     throw new Error('postCopySetup: opSsId が空です。運営管理スプレッドシートのIDを渡してください。');
@@ -96,12 +105,12 @@ function postCopySetup(formId, opSsId) {
     );
   }
 
-  // --- 0) 設定シートにフォーム ID を記録
+  // --- 0) 設定シートにフォーム編集用 URL を記録
   try {
-    writeCopiedFormIdToSignupSettings_(ss, formId);
-    log_('設定シートの GoogleFormID に formId を記録しました。');
+    writeCopiedFormIdToSignupSettings_(ss, formId, canonicalEditKey);
+    log_('設定シートの「' + canonicalEditKey + '」に編集用 URL を記録しました。');
   } catch (eW) {
-    log_('GoogleFormID の記録に失敗（続行）: ' + eW.message);
+    log_('編集用 URL の記録に失敗（続行）: ' + eW.message);
   }
 
   // --- 1) 回答先をこのスプレッドシートに設定
@@ -155,16 +164,22 @@ function postCopySetup(formId, opSsId) {
   // setAcceptingResponses は「非公開」や組織制限フォームで例外になることがあり、
   // 同じ try 内に URL 記録を置くと URL まで書けなくなるため処理を分離する。
   var settingSheet = ss.getSheetByName('設定');
+  var responseUrlKey =
+    mode === 'video' ? '動画URL送信Form回答用URL' : '参加申込Form回答用URL';
   if (settingSheet) {
     try {
       var responseUrl = resolveFormResponseUrl_(form, formId);
-      setSettingValueOrAppend_(settingSheet, 'Form回答用URL', responseUrl);
-      log_('Form回答用URL を設定シートに記録しました: ' + responseUrl);
+      setSettingValueOrAppend_(settingSheet, responseUrlKey, responseUrl);
+      log_('「' + responseUrlKey + '」を設定シートに記録しました: ' + responseUrl);
     } catch (eUrl) {
-      log_('Form回答用URL の記録に失敗: ' + eUrl.message);
+      log_('「' + responseUrlKey + '」の記録に失敗: ' + eUrl.message);
+    }
+    if (mode === 'entry') {
+      SpreadsheetApp.flush();
+      recordStandaloneVideoFormResponseUrl_(settingSheet, log_);
     }
   } else {
-    log_('「設定」シートが無いため Form回答用URL を記録できませんでした。');
+    log_('「設定」シートが無いため回答用 URL を記録できませんでした。');
   }
 
   // 回答先変更直後は状態が遅れることがあるため再オープンしてから公開（回答受付）を試す
@@ -184,6 +199,7 @@ function postCopySetup(formId, opSsId) {
     form.setRequireLogin(false);
     log_('フォームをログイン不要（制限なし）に設定しました。');
   } catch (eRl) {
+    detail.setRequireLoginFailed = true;
     log_('setRequireLogin スキップ（組織の「ログインしたユーザーに限定」等の場合は変更できません）: ' + eRl.message);
   }
 
@@ -213,49 +229,158 @@ function postCopySetup(formId, opSsId) {
     log_('シート移動に失敗（続行）: ' + eM.message);
   }
 
-  var success = detail.errors.length === 0;
-  var summary = success
-    ? '年度セットアップ完了（回答先・トリガー・シート整理）'
-    : '年度セットアップは一部完了。要確認あり';
-
-  if (detail.formAcceptingResponsesOk) {
-    summary += '\n\n・フォームは「回答を受け付ける」状態に自動設定しました（公開して受付開始）。';
-  } else {
-    summary += '\n\n【手動：フォーム公開】\n';
-    summary += '「設定」シート →「GoogleFormID」行のB列（青いリンク）をクリック\n';
-    summary += '→ フォーム編集が開く\n';
-    summary += '→ 上部「設定」（歯車）→「回答」タブ →「このフォームは回答を受け付けています」をオン\n';
-    summary += '（組織制限等で自動設定できなかった場合のみ上記をお願いします）';
+  // 参加申込セットアップ後、動画フォームの公開状態が整ってから回答用URLを再取得する
+  if (mode === 'entry') {
+    try {
+      var shFinal = ss.getSheetByName('設定');
+      if (shFinal) {
+        recordStandaloneVideoFormResponseUrl_(shFinal, log_);
+      }
+    } catch (eVidLate) {
+      log_('終了時の動画URL送信Form回答用URL 追記に失敗: ' + eVidLate.message);
+    }
   }
 
-  return { success: success, summary: summary, detail: detail };
+  var success = detail.errors.length === 0;
+  var summary = buildPostCopySetupOperatorSummary_(detail, mode);
+  var summaryTitle = buildPostCopySetupOperatorTitle_(success, detail);
+
+  return { success: success, summary: summary, summaryTitle: summaryTitle, detail: detail };
 }
 
 /**
- * メニューから実行。設定シートの GoogleFormID とアクティブなスプレッドシートIDを使用。
+ * 申し込み管理シート「年度セットアップ」完了ダイアログの見出し
+ */
+function buildPostCopySetupOperatorTitle_(success, detail) {
+  if (!success) {
+    return '完了（要確認）';
+  }
+  if (detail.errors && detail.errors.length > 0) {
+    return '一部手動対応が必要です';
+  }
+  return '完了';
+}
+
+/**
+ * 申し込み管理シート向け・運用担当者表示用サマリ（内部ログは Logger のみ）
+ */
+function buildPostCopySetupOperatorSummary_(detail, mode) {
+  var editKey = mode === 'video' ? '動画URL送信Form編集用URL' : '参加申込Form編集用URL';
+  var lead =
+    mode === 'video'
+      ? '動画URL送信用フォームのセットアップを実行しました。'
+      : '参加申込フォームのセットアップを実行しました。';
+
+  var result = [];
+  if (!detail.destinationSkipped) {
+    result.push('・フォームの回答先をこの申し込み管理シートに設定');
+  }
+  result.push('・「フォームの回答」シートの新規作成');
+  if (detail.triggerCreated) {
+    result.push('・自動処理設定（フォーム送信時）の新規登録');
+  }
+
+  var manual = [];
+  manual.push(
+    '・フォーム編集画面で「回答を受け付ける」を必ずオンにしてください'
+  );
+  manual.push(
+    '  手順: この申し込み管理シートの「設定」→「' +
+      editKey +
+      '」のB列のリンクを開く → 歯車アイコン →「回答」→「回答を受け付ける」をオン'
+  );
+  if (detail.errors && detail.errors.length > 0) {
+    manual.push('・処理中にエラーあり。実行ログと権限・共有を確認してください。');
+  }
+
+  var lines = [];
+  lines.push(lead);
+  lines.push('');
+  lines.push('【結果】');
+  lines = lines.concat(result);
+  lines.push('');
+  lines.push('【手動対応】');
+  lines = lines.concat(manual);
+
+  return lines.join('\n');
+}
+
+/** 年度セットアップ: 参加申込キー（優先） */
+var ENTRY_FORM_KEYS_FOR_POSTCOPY_ = ['参加申込Form編集用URL', 'GoogleFormID'];
+/** 動画管理ブックのみ等: 参加申込行が無いとき */
+var VIDEO_FORM_KEYS_FOR_POSTCOPY_ = ['動画URL送信Form編集用URL', 'GoogleFormID_動画URL送付'];
+
+/**
+ * @param {Array<Array<*>>} data
+ * @param {string[]} keys
+ * @returns {{ id: string, matchedKey: string }|null}
+ */
+function findFirstFormIdInSettingsData_(data, keys) {
+  for (var k = 0; k < keys.length; k++) {
+    var wantKey = keys[k];
+    for (var i = 0; i < data.length; i++) {
+      if (String(data[i][0]).trim() !== wantKey) continue;
+      var raw = String(data[i][1] || '').trim();
+      if (!raw || raw === '未作成') continue;
+      var id = parseGoogleFormIdFromSetting_(raw);
+      if (id) return { id: id, matchedKey: wantKey };
+    }
+  }
+  return null;
+}
+
+/**
+ * メニュー「年度セットアップ」用。参加申込行があれば常に優先、なければ動画送信フォーム。
+ * （Form項目取得.js は参加申込のみ扱うため、本関数はこのファイルに置く）
+ *
+ * @returns {{ id: string, canonicalEditKey: string, mode: string }}
+ */
+function getFormIdAndEditRowKey_(ss) {
+  var sheet = ss.getSheetByName('設定');
+  if (!sheet) {
+    throw new Error('「設定」シートが見つかりません。');
+  }
+  var data = sheet.getDataRange().getValues();
+  var hit = findFirstFormIdInSettingsData_(data, ENTRY_FORM_KEYS_FOR_POSTCOPY_);
+  if (hit) {
+    return { id: hit.id, canonicalEditKey: '参加申込Form編集用URL', mode: 'entry' };
+  }
+  hit = findFirstFormIdInSettingsData_(data, VIDEO_FORM_KEYS_FOR_POSTCOPY_);
+  if (hit) {
+    return { id: hit.id, canonicalEditKey: '動画URL送信Form編集用URL', mode: 'video' };
+  }
+  throw new Error(
+    '設定シートに「参加申込Form編集用URL」または「動画URL送信Form編集用URL」' +
+      '（旧: GoogleFormID / GoogleFormID_動画URL送付）のいずれも見つかりません。\n' +
+      'A列にキー、B列にフォームのURLまたはIDを入力してください。'
+  );
+}
+
+/**
+ * メニューから実行。設定シートのフォーム設定とアクティブなスプレッドシートIDを使用。
  */
 function runPostCopySetupFromMenu() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var formId;
+  var meta;
   try {
-    formId = getFormIdFromSettings_(ss);
+    meta = getFormIdAndEditRowKey_(ss);
   } catch (e) {
-    ui.alert('エラー', 'GoogleFormID を取得できません: ' + e.message, ui.ButtonSet.OK);
+    ui.alert('エラー', 'フォーム設定を取得できません: ' + e.message, ui.ButtonSet.OK);
     return;
   }
-  if (!formId) {
-    ui.alert('エラー', '設定シートに GoogleFormID が入力されていません。', ui.ButtonSet.OK);
+  if (!meta || !meta.id) {
+    ui.alert('エラー', '設定シートにフォームの編集用URL（またはID）が入力されていません。', ui.ButtonSet.OK);
     return;
   }
   var opSsId = ss.getId();
   try {
-    var result = postCopySetup(formId, opSsId);
-    ui.alert(
-      result.success ? '完了' : '完了（要確認）',
-      result.summary,
-      ui.ButtonSet.OK
-    );
+    var result = postCopySetup(meta.id, opSsId, {
+      canonicalEditKey: meta.canonicalEditKey,
+      mode: meta.mode,
+    });
+    var title = result.summaryTitle || (result.success ? '完了' : '完了（要確認）');
+    ui.alert(title, result.summary, ui.ButtonSet.OK);
   } catch (err) {
     ui.alert('エラー', err.message, ui.ButtonSet.OK);
   }
@@ -403,6 +528,77 @@ function ensureOnFormSubmitTrigger_(opSsId, handlerName) {
   }
   ScriptApp.newTrigger(handlerName).forSpreadsheet(opSsId).onFormSubmit().create();
   return { created: true };
+}
+
+/**
+ * 参加申込セットアップ実行中に、同じ「設定」にある動画送信フォームの回答用 URL だけ別途記録する。
+ * 回答先の紐づけやトリガーは触らない（参加申込フォーム用の postCopySetup 本体とは独立）。
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} settingSheet
+ * @param {function(string)} log_
+ */
+/**
+ * B列がハイパーリンクのみ等で getValues が空になる場合に備え、表示値・リッチテキストのリンクも試す。
+ */
+function readSettingsUrlLikeValue_(sheet, key) {
+  var v = getSettingValue_(sheet, key);
+  if (v) return v;
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 1) return '';
+  var data = sheet.getRange(1, 1, lastRow, 2).getValues();
+  var i;
+  for (i = 0; i < data.length; i++) {
+    if (String(data[i][0] || '').trim() !== key) continue;
+    var cell = sheet.getRange(i + 1, 2);
+    try {
+      var rt = cell.getRichTextValue();
+      if (rt) {
+        var runs = rt.getRuns();
+        var j;
+        for (j = 0; j < runs.length; j++) {
+          var link = runs[j].getLinkUrl();
+          if (link) return String(link).trim();
+        }
+      }
+    } catch (e0) {}
+    var disp = String(cell.getDisplayValue() || '').trim();
+    if (disp && disp.indexOf('http') === 0) return disp;
+    return String(cell.getValue() || '').trim();
+  }
+  return '';
+}
+
+function recordStandaloneVideoFormResponseUrl_(settingSheet, log_) {
+  if (!settingSheet) return;
+  var raw = readSettingsUrlLikeValue_(settingSheet, '動画URL送信Form編集用URL');
+  if (!raw) raw = readSettingsUrlLikeValue_(settingSheet, 'GoogleFormID_動画URL送付');
+  if (!raw || raw === '未作成') {
+    if (log_) log_('動画送信フォームの編集用URL行が空のため、動画URL送信Form回答用URL はスキップ');
+    return;
+  }
+  var vid = parseGoogleFormIdFromSetting_(raw);
+  if (!vid) {
+    if (log_) {
+      log_(
+        '動画フォームIDを解釈できず、動画URL送信Form回答用URL はスキップ（B列の値: ' +
+          (raw.length > 100 ? raw.substring(0, 100) + '…' : raw) +
+          '）'
+      );
+    }
+    return;
+  }
+  try {
+    var vForm = FormApp.openById(vid);
+    setFormAcceptingResponsesWithRetry_(vForm, vid, log_);
+    try {
+      vForm = FormApp.openById(vid);
+    } catch (eRe) {}
+    var vUrl = resolveFormResponseUrl_(vForm, vid);
+    setSettingValueOrAppend_(settingSheet, '動画URL送信Form回答用URL', vUrl);
+    if (log_) log_('「動画URL送信Form回答用URL」を設定シートに記録しました: ' + vUrl);
+  } catch (e) {
+    if (log_) log_('動画URL送信Form回答用URL の記録に失敗: ' + e.message);
+  }
 }
 
 /**

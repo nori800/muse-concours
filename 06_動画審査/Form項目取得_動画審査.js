@@ -2,7 +2,7 @@
  * Form項目を取得してシート「Form項目一覧」に出力する
  * - スプレッドシートに紐づく（bound）Apps Scriptとして使う想定
  * - フォームへの閲覧権限が必要
- * - フォームIDは「設定」シートの「GoogleFormID」行から取得する。
+ * - フォームIDは「設定」シートの「動画URL送信Form編集用URL」行（旧キー可）から取得する。
  */
 
 const CONFIG = {
@@ -30,7 +30,10 @@ function exportFormItemsToSheet() {
     "choices_or_settings",
   ];
 
-  sheet.clear();
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow, headers.length).clearContent();
+  }
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   sheet.setFrozenRows(1);
 
@@ -162,11 +165,15 @@ function exportFormItemsToSheet() {
   SpreadsheetApp.getUi().alert(`完了：${rows.length}件を「${CONFIG.OUT_SHEET_NAME}」へ出力しました。`);
 }
 
-/** 動画URL送付フォーム用（年度セットアップで転記）。無ければ従来の GoogleFormID を参照。 */
-const VIDEO_FORM_SETTING_KEYS_ = ['GoogleFormID_動画URL送付', 'GoogleFormID'];
+/** 動画URL送付フォーム用。新キー優先、旧テンプレ向けにフォールバック。 */
+const VIDEO_FORM_SETTING_KEYS_ = [
+  '動画URL送信Form編集用URL',
+  'GoogleFormID_動画URL送付',
+  'GoogleFormID',
+];
 
 /**
- * 「設定」シートの「GoogleFormID_動画URL送付」または「GoogleFormID」行からフォームIDを取得する。
+ * 「設定」シートの「動画URL送信Form編集用URL」等からフォームIDを取得する。
  * B列はフォームIDのみ、または編集用URL（https://docs.google.com/forms/d/.../edit）のどちらでも可。
  */
 function getFormIdFromSettings_(ss) {
@@ -180,11 +187,7 @@ function getFormIdFromSettings_(ss) {
     for (let i = 0; i < data.length; i++) {
       if (String(data[i][0]).trim() !== wantKey) continue;
       const raw = String(data[i][1] || '').trim();
-      if (!raw) {
-        throw new Error(
-          '設定シートの「' + wantKey + '」が空です。B列にフォームのURLまたはIDを入力してください。'
-        );
-      }
+      if (!raw || raw === '未作成') continue;
       const id = parseGoogleFormIdFromSetting_(raw);
       if (!id) {
         throw new Error('設定シートの「' + wantKey + '」からフォームIDを解釈できませんでした。');
@@ -193,7 +196,7 @@ function getFormIdFromSettings_(ss) {
     }
   }
   throw new Error(
-    '設定シートに「GoogleFormID_動画URL送付」または「GoogleFormID」行が見つかりません。\n' +
+    '設定シートに「動画URL送信Form編集用URL」（旧: GoogleFormID_動画URL送付 / GoogleFormID）行が見つかりません。\n' +
     'A列にいずれかのキー、B列にフォームのURLまたはIDを入力してください。'
   );
 }

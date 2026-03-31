@@ -1,16 +1,17 @@
 /**
  * 動画審査URL受付 完了メール
- * docId / subject は設定シートの A列「項目名」行を優先し、無ければ B3 / B4 をフォールバック。
+ * docId は設定シートの A列「項目名」行を優先し、無ければ B3 をフォールバック。
+ * subject は設定シートの A列「自動応答メール件名（動画審査URL提出時）」を参照。
  */
 var VIDEO_SUBMIT_MAIL_SETTING_KEYS_ = {
   /** Google ドキュメント（本文）のファイルID — 参加申込の 50_… に揃えた名前 */
   BODY_DOC_ID: "51_動画審査URL_楽譜提供｜自動応答メール本文ファイルID",
   /** 旧テンプレ向け別名（B列にファイルIDを入れていた行） */
   BODY_DOC_ID_ALT: "51_動画審査URL_楽譜提供｜自動応答メール本文",
-  /** 動画提出フォーム専用の件名 */
-  SUBJECT: "自動応答メール件名（動画URL・楽譜提出時）",
-  /** 共用の件名行があればフォールバック */
-  SUBJECT_ALT: "自動応答メール件名（申し込み時）",
+  /** 動画提出フォーム専用の件名（設定シートA列の正式キー） */
+  SUBJECT: "自動応答メール件名（動画審査URL提出時）",
+  /** 旧キー互換 */
+  SUBJECT_ALT: "自動応答メール件名（動画URL・楽譜提出時）",
 };
 
 /**
@@ -41,7 +42,6 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
 
   let subject = getSettingValue_(settingSheet, K.SUBJECT);
   if (!subject) subject = getSettingValue_(settingSheet, K.SUBJECT_ALT);
-  if (!subject) subject = String(settingSheet.getRange("B4").getValue() || "").trim();
 
   if (!docId) {
     throw new Error(

@@ -381,23 +381,24 @@ function setSettingValueOrAppend_(sheet, key, value) {
 }
 
 /**
- * 00_申し込み管理シートの「設定」に、コピーした Google フォームの編集用 URL を B 列へ記録する。
- * （クリックでフォーム編集が開き、公開設定に進みやすい）
- * getFormIdFromSettings_ は parseGoogleFormIdFromSetting_ で URL から ID を復元する。
+ * 「設定」シートに、対象フォームの編集用 URL を B 列へ記録する。
+ * canonicalEditKey は「参加申込Form編集用URL」または「動画URL送信Form編集用URL」。
  *
- * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss 申し込み管理スプレッドシート
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @param {string} formId フォーム ID
+ * @param {string} [canonicalEditKey] 省略時は参加申込用キー
  */
-function writeCopiedFormIdToSignupSettings_(ss, formId) {
+function writeCopiedFormIdToSignupSettings_(ss, formId, canonicalEditKey) {
   var id = String(formId || '').trim();
   if (!id) return;
+  var key = canonicalEditKey || '参加申込Form編集用URL';
   var sheet = ss.getSheetByName('設定');
   if (!sheet) {
     Logger.log('writeCopiedFormIdToSignupSettings_: 「設定」シートがありません。');
     return;
   }
   var editUrl = 'https://docs.google.com/forms/d/' + id + '/edit';
-  setSettingValueOrAppend_(sheet, 'GoogleFormID', editUrl);
+  setSettingValueOrAppend_(sheet, key, editUrl);
 }
 
 /**

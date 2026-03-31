@@ -1,5 +1,8 @@
 /**
  * メニューボタン作成
+ *
+ * 注: 簡易のフォーム送信では GmailApp が使えないため、完了メール用の自動処理設定は
+ * 「セットアップ」1本で登録する（重複メニューは置かない）。
  */
 
 function onOpen() {
@@ -9,7 +12,7 @@ function onOpen() {
     .addItem(CONFIG.MENU_ITEM_LABEL, "exportFormItemsToSheet")
     .addToUi();
 
-  ui.createMenu("動画提出メール")
-    .addItem("フォーム送信トリガーをインストール（要1回）", "ensureVideoFormSubmitTrigger")
+  ui.createMenu("セットアップ")
+    .addItem("動画受付のセットアップ（フォーム・メール・自動処理）", "runVideoReceptionSetupFromMenu")
     .addToUi();
 }
