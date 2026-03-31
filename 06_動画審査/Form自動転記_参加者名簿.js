@@ -17,6 +17,7 @@ var VIDEO_MEIBO_HEADERS_ = [
   "コース",
   "曲目",
   "楽譜提出",
+  "動画URL",
 ];
 
 /**
@@ -80,6 +81,23 @@ function ensureMeiboSheetWithHeaders_(ss) {
     if (allEmpty) {
       sh.getRange(1, 1, 1, nc).setValues([VIDEO_MEIBO_HEADERS_]);
       sh.setFrozenRows(1);
+    } else {
+      var prevHeaders = VIDEO_MEIBO_HEADERS_.slice(0, -1);
+      var extendMatch = true;
+      for (i = 0; i < prevHeaders.length; i++) {
+        if (String(existing[i] || "").trim() !== prevHeaders[i]) {
+          extendMatch = false;
+          break;
+        }
+      }
+      if (
+        extendMatch &&
+        String(existing[prevHeaders.length] || "").trim() === ""
+      ) {
+        sh.getRange(1, prevHeaders.length + 1).setValue(
+          VIDEO_MEIBO_HEADERS_[prevHeaders.length]
+        );
+      }
     }
   }
 
@@ -115,6 +133,7 @@ function buildMeiboRowFromVideoForm_(values, settingSheet) {
     getScopedValue_(values, prefix, "曲目") ||
     getScopedValue_(values, prefix, "曲名");
   var yuepu = getValue_(values, "楽譜提出");
+  var videoUrl = getScopedValue_(values, prefix, "動画URL");
 
   piece = meiboBlankToNotApplicable_(piece);
   yuepu = meiboBlankToNotApplicable_(yuepu);
@@ -130,6 +149,7 @@ function buildMeiboRowFromVideoForm_(values, settingSheet) {
     course,
     piece,
     yuepu,
+    String(videoUrl || "").trim(),
   ];
 }
 
