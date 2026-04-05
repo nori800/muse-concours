@@ -43,7 +43,6 @@ function setupAllVenues() {
   var venueFolderID    = extractDriveFileIdFromSetting_(venueFolderRaw) || venueFolderRaw;
   var videoFolderID    = extractDriveFileIdFromSetting_(videoFolderRaw) || videoFolderRaw;
   var year             = getSettingValue_(settingsSheet, '年度');
-  var dbId             = ss.getId();
 
   var missingKeys = [];
   if (!templateFolderRaw) missingKeys.push('03_審査テンプレートフォルダID');
@@ -186,7 +185,7 @@ function setupAllVenues() {
     currentCount++;
     var venueName = venueList[j];
     var result = setupSingleVenue_(
-      ss, templateFile, venueFolder, venueName, year, dbId, templateFolderRaw, currentCount, totalCount
+      ss, templateFile, venueFolder, venueName, year, templateFolderRaw, currentCount, totalCount
     );
     if (result.success) {
       results.push('✓ [会場] ' + venueName + ' → ' + result.fileName);
@@ -202,7 +201,7 @@ function setupAllVenues() {
     currentCount++;
     var videoVenueName = videoList[k];
     var videoResult = setupSingleVenue_(
-      ss, templateFile, videoFolder, videoVenueName, year, dbId, templateFolderRaw, currentCount, totalCount
+      ss, templateFile, videoFolder, videoVenueName, year, templateFolderRaw, currentCount, totalCount
     );
     if (videoResult.success) {
       results.push('✓ [動画] ' + videoVenueName + ' → ' + videoResult.fileName);
@@ -233,14 +232,13 @@ function setupAllVenues() {
  * @param {GoogleAppsScript.Drive.Folder} parentFolder 保存先親フォルダ
  * @param {string} venueName 会場名
  * @param {string} year 年度
- * @param {string} dbId 申し込み管理シートのID
  * @param {string} templateFolderID テンプレートフォルダ（設定に記録する URL または ID）
  * @param {number} current 現在の処理番号
  * @param {number} total 全体の処理数
  * @returns {{success: boolean, skipped: boolean, fileName: string, error: string}}
  * @private
  */
-function setupSingleVenue_(ss, templateFile, parentFolder, venueName, year, dbId, templateFolderID, current, total) {
+function setupSingleVenue_(ss, templateFile, parentFolder, venueName, year, templateFolderID, current, total) {
   try {
     ss.toast(venueName + ' をセットアップ中… (' + current + '/' + total + ')', 'セットアップ', 30);
 
@@ -258,7 +256,7 @@ function setupSingleVenue_(ss, templateFile, parentFolder, venueName, year, dbId
 
     if (settSheet) {
       setSettingValue_(settSheet, '会場名', venueName);
-      setSettingValue_(settSheet, '申し込み管理シートファイルID', dbId);
+      setSettingValue_(settSheet, '申し込み管理シートファイルID', ss.getUrl());
       setSettingValue_(settSheet, '03_審査テンプレートフォルダID', templateFolderID);
     } else {
       return { success: false, skipped: false, fileName: fileName, error: 'コピー先に「00_設定」シートが見つかりません' };
