@@ -15,7 +15,7 @@
  *   - ScoringSheets.js: getParticipantsFromTimetable_() （演奏順→受付番号ルックアップ用）
  *   - Schedule.js: findTemplateFile_(), getOrCreateVenueFolder_(), deleteExistingFile_(),
  *                  getCompetitionData_(), formatEventDate_()
- *   - Utils.js: getParticipants(), getSettings()
+ *   - Utils.js: getParticipants(), getSettings(), getValueFromRow()
  */
 
 /* eslint-disable no-unused-vars */
@@ -527,6 +527,25 @@ function replaceCertificatePlaceholders_(body, data) {
 // ===========================================================================
 
 /**
+ * 動画審査用賞状の {{参加種別}} のみに使用する（会場審査の category＝ピアノ/うたとは別ルール）。
+ * 01_参加者一覧の「曲目」列（CONFIG.PARTICIPANT_COLUMNS.SONG）に「課題曲」が含まれるとき「課題曲」、
+ * それ以外（空含む）は「自由曲」。
+ *
+ * @param {Array<*>} row 01_参加者一覧のデータ行
+ * @param {Map.<string, number>} headerMap buildHeaderMap の戻り値
+ * @returns {string} 「課題曲」または「自由曲」
+ * @private
+ */
+function getVideoCertificateCategoryFromSongColumn_(row, headerMap) {
+  var raw = getValueFromRow(row, headerMap, CONFIG.PARTICIPANT_COLUMNS.SONG, false);
+  var s = String(raw || '').trim();
+  if (s.indexOf('課題曲') >= 0) {
+    return '課題曲';
+  }
+  return '自由曲';
+}
+
+/**
  * 01_参加者一覧の動画審査参加者について、賞状ファイル（Google Docs）を生成する。
  * 1ファイルに全参加者分の賞状をまとめる。
  *
@@ -566,9 +585,10 @@ function generateVideoCertificateDocsInternal_() {
   // 大会データを取得
   var competitionData = getCompetitionData_();
 
-  // 参加者一覧を取得
+  // 参加者一覧を取得（動画賞状の {{参加種別}} は「曲目」列から判定するため headerMap を使う）
   var result = getParticipants();
   var participants = result.participants;
+  var headerMap = result.headerMap;
 
   if (participants.length === 0) {
     throw new Error(
@@ -618,7 +638,7 @@ function generateVideoCertificateDocsInternal_() {
   replaceCertificatePlaceholders_(outputBody, {
     name: targetParticipants[0].name,
     division: targetParticipants[0].division,
-    category: targetParticipants[0].category,
+    category: getVideoCertificateCategoryFromSongColumn_(targetParticipants[0].rawRow, headerMap),
     course: targetParticipants[0].course,
     competitionNumber: competitionData.number,
     eventDate: formattedDate,
@@ -640,7 +660,7 @@ function generateVideoCertificateDocsInternal_() {
     replaceCertificatePlaceholders_(outputBody, {
       name: participant.name,
       division: participant.division,
-      category: participant.category,
+      category: getVideoCertificateCategoryFromSongColumn_(participant.rawRow, headerMap),
       course: participant.course,
       competitionNumber: competitionData.number,
       eventDate: formattedDate,
