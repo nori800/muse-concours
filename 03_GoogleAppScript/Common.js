@@ -6,6 +6,40 @@
  */
 
 /**
+ * 年度セットアップ成功時に記録。「最後にセットアップを実行したアカウント」だけが
+ * onFormSubmit の本処理（採番・転記・メール）を行う（他ユーザーのトリガーは GAS から削除不可のため）。
+ * 未設定のときは従来どおりゲートしない。
+ */
+var MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_ = 'MUSE_FORM_SUBMIT_DESIGNATED_EMAIL';
+
+/**
+ * @return {boolean} 本処理を続けてよいとき true。ゲート未使用または現在の実行ユーザーが指定担当のとき。
+ */
+function museFormSubmitShouldRunForCurrentUser_() {
+  var props = PropertiesService.getScriptProperties();
+  var designated = String(props.getProperty(MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_) || '').trim().toLowerCase();
+  if (!designated) {
+    return true;
+  }
+  var me = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!me) {
+    return true;
+  }
+  return me === designated;
+}
+
+/**
+ * 年度セットアップでトリガー確保に成功したあとに呼ぶ。最後に実行したユーザーを正とする。
+ */
+function museRememberFormSubmitDesignatedUserFromSetup_() {
+  var email = String(Session.getEffectiveUser().getEmail() || '').trim();
+  if (!email) {
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty(MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_, email);
+}
+
+/**
  * フォーム送信チェーンの追跡用（実行ログで確認）
  * @param {string} tag 例: "名簿|生徒", "resolve"
  * @param {string} message
@@ -84,6 +118,15 @@ function onFormSubmit(e) {
       sheet: e && e.range ? e.range.getSheet().getName() : null,
       row: e && e.range ? e.range.getRow() : null,
     });
+  }
+
+  if (typeof museFormSubmitShouldRunForCurrentUser_ === "function" && !museFormSubmitShouldRunForCurrentUser_()) {
+    if (typeof formSubmitTraceLog_ === "function") {
+      formSubmitTraceLog_("onFormSubmit", "skip-not-designated-runner", {
+        effectiveUser: Session.getEffectiveUser().getEmail(),
+      });
+    }
+    return;
   }
 
   // 1) 採番（他の転記関数の前に必ず実行）

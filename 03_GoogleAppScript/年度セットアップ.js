@@ -4,7 +4,8 @@
  * 処理順:
  *   0) 設定シートに「参加申込Form編集用URL」または「動画URL送信Form編集用URL」を記録
  *   1) フォームの回答先をこのスプレッドシートに設定
- *   2) onFormSubmit トリガーを作成（冪等）
+ *   2) onFormSubmit トリガーを作成（冪等）＋スクリプトプロパティに「最後にセットアップしたユーザー」を記録
+ *      （複数アカウントにトリガーが残ると二重実行になるため、onFormSubmit はそのユーザーのみ本処理）
  *   3) 「参加申込Form回答用URL」または「動画URL送信Form回答用URL」を記録 → 公開はベストエフォート
  *   4) 参加申込モード時、動画送信フォームが別行で設定されていれば「動画URL送信Form回答用URL」も記録
  *   5) 回答シート名を「フォームの回答」に正規化
@@ -65,6 +66,7 @@ function postCopySetup(formId, opSsId, options) {
     destinationSkipped: false,
     sheetsNormalized: [],
     triggerSkipped: false,
+    designatedRunnerRecorded: false,
     errors: [],
     sheetWarnings: [],
     formAcceptingResponsesOk: false,
@@ -154,6 +156,11 @@ function postCopySetup(formId, opSsId, options) {
     detail.triggerCreated = tr.created;
     detail.triggerSkipped = !tr.created;
     log_(tr.created ? 'onFormSubmit トリガーを作成しました。' : 'onFormSubmit トリガーは既に存在。スキップ。');
+    if (typeof museRememberFormSubmitDesignatedUserFromSetup_ === 'function') {
+      museRememberFormSubmitDesignatedUserFromSetup_();
+      detail.designatedRunnerRecorded = true;
+      log_('フォーム自動処理の正アカウント（最終セットアップ実行者）を記録しました: ' + Session.getEffectiveUser().getEmail());
+    }
   } catch (e6) {
     var tmsg = 'トリガー設定に失敗: ' + e6.message;
     detail.errors.push(tmsg);
@@ -278,6 +285,9 @@ function buildPostCopySetupOperatorSummary_(detail, mode) {
   result.push('・「フォームの回答」シートの新規作成');
   if (detail.triggerCreated) {
     result.push('・自動処理設定（フォーム送信時）の新規登録');
+  }
+  if (detail.designatedRunnerRecorded) {
+    result.push('・フォーム自動処理（採番・転記・メール）は「このセットアップを実行したアカウント」のみが担当になります');
   }
 
   var manual = [];
