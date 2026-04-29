@@ -1,4 +1,38 @@
 /**
+ * 動画受付のセットアップ（または ensureVideoFormSubmitTrigger）成功時に記録。
+ * 複数アカウントに onFormSubmit トリガーが残ると二重実行になるため、最後にセットアップしたユーザーのみ本処理する。
+ * 未設定のときはゲートしない（従来どおり）。
+ */
+var MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_ = 'MUSE_FORM_SUBMIT_DESIGNATED_EMAIL';
+
+/**
+ * @return {boolean} 本処理を続けてよいとき true
+ */
+function museFormSubmitShouldRunForCurrentUser_() {
+  var props = PropertiesService.getScriptProperties();
+  var designated = String(props.getProperty(MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_) || '').trim().toLowerCase();
+  if (!designated) {
+    return true;
+  }
+  var me = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!me) {
+    return true;
+  }
+  return me === designated;
+}
+
+/**
+ * トリガー確保後に呼ぶ。最後に実行したユーザーを正とする。
+ */
+function museRememberFormSubmitDesignatedUserFromSetup_() {
+  var email = String(Session.getEffectiveUser().getEmail() || '').trim();
+  if (!email) {
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty(MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_, email);
+}
+
+/**
  * フォーム送信ログ
  */
 function formSubmitTraceLog_(tag, message, meta) {
@@ -26,6 +60,13 @@ function onVideoFormSubmit(e) {
     sheet: e && e.range ? e.range.getSheet().getName() : null,
     row: e && e.range ? e.range.getRow() : null
   });
+
+  if (typeof museFormSubmitShouldRunForCurrentUser_ === "function" && !museFormSubmitShouldRunForCurrentUser_()) {
+    formSubmitTraceLog_("onVideoFormSubmit", "skip-not-designated-runner", {
+      effectiveUser: Session.getEffectiveUser().getEmail()
+    });
+    return;
+  }
 
   try {
     appendVideoUrlFormToMeiboSheet_(e);
@@ -59,19 +100,23 @@ function ensureVideoFormSubmitTrigger(opt_silent) {
     throw new Error("スプレッドシートを開いた状態で実行してください。");
   }
   var fn = "onVideoFormSubmit";
+  var ssId = ss.getId();
   var triggers = ScriptApp.getProjectTriggers();
   var i;
   for (i = 0; i < triggers.length; i++) {
     var t = triggers[i];
-    if (
-      t.getHandlerFunction() === fn &&
-      t.getEventType() === ScriptApp.EventType.ON_FORM_SUBMIT
-    ) {
+    if (t.getHandlerFunction() !== fn) continue;
+    if (t.getEventType() !== ScriptApp.EventType.ON_FORM_SUBMIT) continue;
+    var sid = t.getTriggerSourceId();
+    if (sid && String(sid) === String(ssId)) {
+      if (typeof museRememberFormSubmitDesignatedUserFromSetup_ === "function") {
+        museRememberFormSubmitDesignatedUserFromSetup_();
+      }
       if (!silent) {
         try {
           SpreadsheetApp.getUi().alert(
             "確認",
-            "自動処理設定（フォーム送信時）は、すでに登録されています。",
+            "自動処理設定（フォーム送信時）は、すでに登録されています。\nこのアカウントを「自動応答の担当」として記録しました。",
             SpreadsheetApp.getUi().ButtonSet.OK
           );
         } catch (e0) {
@@ -82,6 +127,9 @@ function ensureVideoFormSubmitTrigger(opt_silent) {
     }
   }
   ScriptApp.newTrigger(fn).forSpreadsheet(ss).onFormSubmit().create();
+  if (typeof museRememberFormSubmitDesignatedUserFromSetup_ === "function") {
+    museRememberFormSubmitDesignatedUserFromSetup_();
+  }
   var msg =
     "自動処理設定（フォーム送信時）を新規登録しました。\n初回は権限の承認が求められることがあります。\n簡易トリガー用の「onFormSubmit」が残っていれば、重複実行を避けるため削除してください。";
   Logger.log("ensureVideoFormSubmitTrigger: handler=" + fn + " 作成済み");

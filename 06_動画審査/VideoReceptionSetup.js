@@ -434,9 +434,11 @@ function runVideoReceptionSetupFromMenu() {
   }
 
   var triggerCreated = false;
+  var triggerDesignatedOk = false;
   try {
     var tr = ensureVideoFormSubmitTrigger(true);
     triggerCreated = Boolean(tr && tr.created);
+    triggerDesignatedOk = true;
     videoReceptionSetupDebugLog_(
       "自動処理設定: created=" + triggerCreated + " existed=" + Boolean(tr && tr.existed)
     );
@@ -456,6 +458,11 @@ function runVideoReceptionSetupFromMenu() {
   }
   if (triggerCreated) {
     resultLines.push("・自動処理設定（フォーム送信時）の新規登録");
+  }
+  if (triggerDesignatedOk) {
+    resultLines.push(
+      "・自動応答メールは「このセットアップを実行したアカウント」から送信されます（他アカウントの余分なトリガーは処理をスキップします）"
+    );
   }
 
   manualLines.push(

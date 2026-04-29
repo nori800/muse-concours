@@ -4,18 +4,51 @@
  * 想定: スプレッドシートに紐づいた Google フォームの回答が 1 行追加されたタイミングで送信。
  * 本文は Google ドキュメント（プレーンテキスト化）をテンプレートとし、{{項目名}} および {{お問い合わせ一覧}} を置換します。
  *
- * 初回セットアップ:
- *   1) スプレッドシートに「設定」シートを用意し、下記キー（A列）と値（B列）を入れる（またはコード内デフォルトを使用）。
- *   2) clasp push 後、GAS エディタで setupInquiryFormSubmitTriggerOnce を 1 回実行（インストール型 onFormSubmit を作成）。
+ * 送信元について:
+ *   自動返信メールの実際の送信元（Gmail の From）は、「セットアップを実行した Google アカウント」です。
+ *   担当者に渡すときは、その方がスプレッドシートを開き、メニューからセットアップすると、その方の ID で送られます。
  *
- * 設定シートのキー例:
- *   - お問い合わせ｜自動応答メール本文ファイルID … Google ドキュメント ID（未設定時は DEFAULT_INQUIRY_DOC_ID_）
- *   - お問い合わせ｜自動応答メール件名 … 件名（未設定時は DEFAULT_INQUIRY_SUBJECT_）
+ * 初回セットアップ:
+ *   1) 本文用の Google ドキュメントを用意し、雛形を貼り付け（下記「本文の取得元」参照）。DEFAULT またはスクリプトプロパティで ID を指定。
+ *   2) clasp push 後、このスプレッドシートを開き、メニュー「お問い合わせ自動返信」→「このアカウントでセットアップ」を実行（初回のみ各種権限の承認）。
+ *      従来どおり GAS エディタから setupInquiryFormSubmitTriggerOnce を実行しても同じです。
+ *
+ * 「設定」シートが無い場合:
+ *   本文・件名は次の優先順で決まります。
+ *   (A) スプレッドシートに「設定」シートがあり、キーまたは B2/B3 に値がある → それを使用
+ *   (B) 無い／空のとき → スクリプトプロパティ（プロジェクトの設定 → スクリプトのプロパティ）
+ *       - INQUIRY_AUTO_REPLY_DOC_ID … 本文テンプレの Google ドキュメント ID または共有 URL
+ *       - INQUIRY_AUTO_REPLY_SUBJECT … 件名（空なら次へ）
+ *   (C) まだ空 → コード先頭の DEFAULT_INQUIRY_DOC_ID_ / DEFAULT_INQUIRY_SUBJECT_
+ *   運用例: 設定シートを作らないなら、(C) の DEFAULT に自分のドキュメント ID を書くか、(B) でプロパティに入れる。
+ *
+ * 設定シートを使う場合のキー例（任意）:
+ *   - お問い合わせ｜自動応答メール本文ファイルID … Google ドキュメント ID
+ *   - お問い合わせ｜自動応答メール件名 … 件名
  * 互換用セル: B2=件名, B3=本文ドキュメント ID（キーが無いときのフォールバック）
  *
  * Google ドキュメントに書くプレースホルダー例:
- *   {{お問い合わせ一覧}} … 全項目を「項目名：値」形式で列挙
+ *   {{お問い合わせ一覧}} … 全項目を「項目名：値」形式で列挙（回答シートの列順＝フォームの並びに近い）
  *   {{メールアドレス}} … フォームの項目名と一致させる（他項目も同様に {{項目名}}）
+ *
+ * ドキュメント本文の例（プレーン。実際のフォーム項目名に合わせて {{…}} を増減）:
+ *
+ *   お問い合わせを受け付けいたしました。
+ *
+ *   送信内容にお間違いないか、再度ご確認ください。
+ *   訂正等が必要な場合は、本メールに返信するか、再度お問い合わせフォームよりご連絡ください。
+ *
+ *   ━━━━━━━━━━━━━━━━━━
+ *   ■お問い合わせ内容
+ *   ━━━━━━━━━━━━━━━━━━
+ *   {{お問い合わせ一覧}}
+ *
+ *   日本音楽演奏協会（日本ミューズ音楽コンクール事務局）
+ *   〒105-0013　東京都港区浜松町２丁目２番１５号
+ *   　浜松町ダイヤビル２Ｆ
+ *   TEL : 03-6721-728
+ *
+ * コピペ用の全文雛形: 同フォルダの「お問い合わせ_自動応答メール_雛形_コピペ用.txt」
  *
  * clasp（.clasp.json の scriptId）:
  *   ここには「Apps Script のプロジェクトの設定」に表示されるスクリプト ID を入れます（スプレッドシート URL の /d/〜 の ID とは別です）。
@@ -27,24 +60,125 @@
  *   clasp push が「Invalid script key」「invalid argument」となる場合は、scriptId がスクリプト ID になっていない可能性が高いです。
  */
 
-/** 設定が空のときの本文テンプレート（ドキュメント）ID */
-var DEFAULT_INQUIRY_DOC_ID_ = '1uTEMVbVYQj3g0WsbmNAsFlo6GdYIDD5S8tZrfPrF4i0';
+/** 設定シート・スクリプトプロパティが空のときの本文テンプレート（ドキュメント）ID（自分の文書 ID に差し替え） */
+var DEFAULT_INQUIRY_DOC_ID_ = '12IsNbHCQ-hOiUw4r7cwJiXUmt-pDIWcJ84RDJlsBuLg';
 
 /** 設定が空のときの件名 */
 var DEFAULT_INQUIRY_SUBJECT_ = '【ミューズ事務局】お問い合わせを受け付けました';
 
 var MAIL_SENDER_DISPLAY_NAME_ = 'ミューズ事務局';
 
+/**
+ * setupInquiryFormSubmitTriggerOnce 成功時に記録。複数アカウントにトリガーが残ると二重送信になるため、
+ * 最後にセットアップを実行したユーザーのみ onFormSubmit の本処理を行う。未設定のときはゲートしない。
+ */
+var MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_ = 'MUSE_FORM_SUBMIT_DESIGNATED_EMAIL';
+
+/**
+ * @return {boolean}
+ */
+function museFormSubmitShouldRunForCurrentUser_() {
+  var props = PropertiesService.getScriptProperties();
+  var designated = String(props.getProperty(MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_) || '').trim().toLowerCase();
+  if (!designated) {
+    return true;
+  }
+  var me = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!me) {
+    return true;
+  }
+  return me === designated;
+}
+
+function museRememberFormSubmitDesignatedUserFromSetup_() {
+  var email = String(Session.getEffectiveUser().getEmail() || '').trim();
+  if (!email) {
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty(MUSE_FORM_SUBMIT_DESIGNATED_EMAIL_KEY_, email);
+}
+
 /** Bcc（本番で使うときはアドレスを入れ、USE_BCC_ON_SEND を true に） */
 var BCC_MAIL_ADDRESS_1_ = '';
 var BCC_MAIL_ADDRESS_2_ = '';
 var USE_BCC_ON_SEND_ = false;
+
+/** スプレッドシート上のカスタムメニュー名 */
+var INQUIRY_MENU_NAME_ = 'お問い合わせ自動返信';
+
+/**
+ * スプレッドシートを開いたときにメニューを表示（担当者はここからセットアップ）
+ */
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu(INQUIRY_MENU_NAME_)
+      .addItem('このアカウントでセットアップ（送信用）', 'runSetupInquiryAutoReplyFromMenu')
+      .addSeparator()
+      .addItem('送信元について…', 'showInquiryAutoReplySenderHelp_')
+      .addToUi();
+  } catch (ignore) {
+    // 閲覧のみ等でメニューを出せない場合は何もしない
+  }
+}
+
+/**
+ * メニューから呼ぶ。インストール型 onFormSubmit を「今このアカウント」で登録し、
+ * 以降の自動返信はこのアカウントの Gmail から送信される。
+ */
+function runSetupInquiryAutoReplyFromMenu() {
+  try {
+    setupInquiryFormSubmitTriggerOnce();
+    var email = String(Session.getEffectiveUser().getEmail() || '').trim() || '（メール取得不可）';
+    SpreadsheetApp.getUi().alert(
+      'セットアップ完了',
+      'このスプレッドシート用の「フォーム送信時」トリガーを、このアカウントに登録しました。\n\n' +
+        '【送信元】\n' +
+        '自動返信メールは、次の Gmail アカウントから送信されます。\n' +
+        '　' +
+        email +
+        '\n\n' +
+        '表示名は「' +
+        MAIL_SENDER_DISPLAY_NAME_ +
+        '」のままです（中身の送信元は上記アカウント）。\n\n' +
+        '別の方に引き継ぐ場合は、その方の Google でこのシートを開き、同じメニューからセットアップし直してください。',
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+  } catch (err) {
+    SpreadsheetApp.getUi().alert(
+      'セットアップできませんでした',
+      String(err && err.message ? err.message : err),
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+  }
+}
+
+/**
+ * 送信元の説明（メニュー用）
+ */
+function showInquiryAutoReplySenderHelp_() {
+  SpreadsheetApp.getUi().alert(
+    '送信元について',
+    '・フォーム送信のたびに動くのは「インストール型トリガー」です。\n' +
+      '・トリガーを登録した人の権限でスクリプトが動くため、メールもその人の Gmail から送られます。\n' +
+      '・「このアカウントでセットアップ」を実行したアカウントが、いまの送信担当です。\n' +
+      '・開発用アカウントで試したあと本番担当に切り替える場合は、担当者のログインで同じメニューを実行してください。',
+    SpreadsheetApp.getUi().ButtonSet.OK
+  );
+}
 
 /**
  * インストール型トリガー用エントリ（フォーム送信時）
  * @param {GoogleAppsScript.Events.SheetsOnFormSubmit} e
  */
 function onFormSubmit(e) {
+  if (!museFormSubmitShouldRunForCurrentUser_()) {
+    Logger.log(
+      '[お問い合わせ自動応答] skip-not-designated-runner effectiveUser=' +
+        Session.getEffectiveUser().getEmail()
+    );
+    return;
+  }
   try {
     sendInquiryAutoReplyEmail_(e);
   } catch (err) {
@@ -54,18 +188,30 @@ function onFormSubmit(e) {
 }
 
 /**
- * スプレッドシートに「フォーム送信時」のインストール型トリガーを 1 本だけ用意する（手動で 1 回実行）
+ * スプレッドシートに「フォーム送信時」のインストール型トリガーを 1 本だけ用意する。
+ * メニュー「このアカウントでセットアップ」またはエディタから手動実行。実行したユーザーの Gmail が送信元になる。
  */
 function setupInquiryFormSubmitTriggerOnce() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('スプレッドシートを開いた状態で実行してください。');
+  }
   var fn = 'onFormSubmit';
+  var ssId = ss.getId();
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === fn) {
+    if (t.getHandlerFunction() !== fn) return;
+    if (t.getEventType() !== ScriptApp.EventType.ON_FORM_SUBMIT) return;
+    var sid = t.getTriggerSourceId();
+    if (sid && String(sid) === String(ssId)) {
       ScriptApp.deleteTrigger(t);
     }
   });
   ScriptApp.newTrigger(fn).forSpreadsheet(ss).onFormSubmit().create();
-  Logger.log('インストール型 onFormSubmit トリガーを作成しました（重複は削除済み）。');
+  museRememberFormSubmitDesignatedUserFromSetup_();
+  Logger.log(
+    'インストール型 onFormSubmit トリガーを作成しました（このブックの重複は削除済み）。担当アカウントを記録しました: ' +
+      Session.getEffectiveUser().getEmail()
+  );
 }
 
 /**
@@ -82,6 +228,12 @@ function sendInquiryAutoReplyEmail_(e) {
     subject = getSettingValue_(settingSheet, 'お問い合わせ｜自動応答メール件名');
     if (!subject) subject = String(settingSheet.getRange('B2').getValue() || '').trim();
   }
+  if (!docId || !subject) {
+    var sp = PropertiesService.getScriptProperties();
+    if (!docId) docId = String(sp.getProperty('INQUIRY_AUTO_REPLY_DOC_ID') || '').trim();
+    if (!subject) subject = String(sp.getProperty('INQUIRY_AUTO_REPLY_SUBJECT') || '').trim();
+  }
+  docId = parseGoogleDocIdFromSetting_(docId) || docId;
   if (!docId) docId = DEFAULT_INQUIRY_DOC_ID_;
   if (!subject) subject = DEFAULT_INQUIRY_SUBJECT_;
 
@@ -91,8 +243,9 @@ function sendInquiryAutoReplyEmail_(e) {
     throw new Error('返信先メールが取得できません。フォームに「メールアドレス」等の項目があるか確認してください。');
   }
 
+  var headerOrder = getResponseSheetHeaderOrder_(e);
   var body = DocumentApp.openById(docId).getBody().getText();
-  var summary = buildInquirySummaryBlock_(values);
+  var summary = buildInquirySummaryBlock_(values, headerOrder);
   var replacements = { お問い合わせ一覧: summary };
   for (var key in values) {
     if (Object.prototype.hasOwnProperty.call(values, key)) {
@@ -115,6 +268,39 @@ function sendInquiryAutoReplyEmail_(e) {
   }
 
   GmailApp.sendEmail(to, subject, body, sendOptions);
+}
+
+/**
+ * 設定セル（共有 URL または純 ID）から Google ドキュメントのファイル ID を取り出す。
+ * @param {string} raw
+ * @returns {string}
+ */
+function parseGoogleDocIdFromSetting_(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return '';
+  var m = s.match(/\/document\/d\/([a-zA-Z0-9_-]+)/i);
+  if (m) return m[1];
+  if (!/[\/]/.test(s) && /^[a-zA-Z0-9_-]+$/.test(s)) return s;
+  return '';
+}
+
+/**
+ * 回答シート1行目のヘッダー順（フォーム連携時は質問の並びに近い）
+ * @param {GoogleAppsScript.Events.SheetsOnFormSubmit} e
+ * @returns {string[]}
+ */
+function getResponseSheetHeaderOrder_(e) {
+  if (!e || !e.range) return [];
+  var sh = e.range.getSheet();
+  var lastCol = sh.getLastColumn();
+  if (!lastCol) return [];
+  var headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  var out = [];
+  for (var i = 0; i < headers.length; i++) {
+    var h = String(headers[i] || '').trim();
+    if (h) out.push(h);
+  }
+  return out;
 }
 
 /**
@@ -163,18 +349,34 @@ function buildMergedValuesForInquiryEmail_(e) {
 }
 
 /**
+ * 受付データを「項目名：値」で列挙。headerOrder があるときはシート列順、無いときは五十音順。
  * @param {Object<string, string[]>} values
+ * @param {string[]} [headerOrder]
  * @returns {string}
  */
-function buildInquirySummaryBlock_(values) {
+function buildInquirySummaryBlock_(values, headerOrder) {
+  var lines = [];
+  var seen = {};
+  var order = headerOrder && headerOrder.length ? headerOrder : null;
+  if (order) {
+    for (var i = 0; i < order.length; i++) {
+      var k = order[i];
+      if (!k || !Object.prototype.hasOwnProperty.call(values, k)) continue;
+      var v = getValue_(values, k);
+      if (v === '') continue;
+      lines.push(k + '：' + v);
+      seen[k] = true;
+    }
+  }
   var keys = Object.keys(values).sort(function (a, b) {
     return a.localeCompare(b, 'ja');
   });
-  var lines = [];
-  for (var i = 0; i < keys.length; i++) {
-    var k = keys[i];
-    var v = getValue_(values, k);
-    if (v !== '') lines.push(k + '：' + v);
+  for (var j = 0; j < keys.length; j++) {
+    var kk = keys[j];
+    if (order && seen[kk]) continue;
+    var vv = getValue_(values, kk);
+    if (vv === '') continue;
+    lines.push(kk + '：' + vv);
   }
   return lines.join('\n');
 }
@@ -248,7 +450,14 @@ function getSettingValue_(sheet, key) {
  * @returns {string}
  */
 function getValue_(values, key) {
-  return values[key] && values[key][0] ? String(values[key][0]).trim() : '';
+  var arr = values[key];
+  if (!arr || !arr.length) return '';
+  var parts = [];
+  for (var i = 0; i < arr.length; i++) {
+    var s = String(arr[i] == null ? '' : arr[i]).trim();
+    if (s) parts.push(s);
+  }
+  return parts.join('、');
 }
 
 /**

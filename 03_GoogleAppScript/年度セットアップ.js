@@ -527,17 +527,23 @@ function moveFormResponseSheetToLast_(ss) {
 
 function ensureOnFormSubmitTrigger_(opSsId, handlerName) {
   var triggers = ScriptApp.getProjectTriggers();
+  var toDelete = [];
   for (var i = 0; i < triggers.length; i++) {
     var t = triggers[i];
     if (t.getEventType() !== ScriptApp.EventType.ON_FORM_SUBMIT) continue;
     if (t.getHandlerFunction() !== handlerName) continue;
     var sid = t.getTriggerSourceId();
     if (sid && String(sid) === String(opSsId)) {
-      return { created: false };
+      toDelete.push(t);
     }
   }
+
+  // 古い承認状態・壊れたトリガーを避けるため、同一ユーザー分は毎回張り直す。
+  for (var j = 0; j < toDelete.length; j++) {
+    ScriptApp.deleteTrigger(toDelete[j]);
+  }
   ScriptApp.newTrigger(handlerName).forSpreadsheet(opSsId).onFormSubmit().create();
-  return { created: true };
+  return { created: true, recreated: toDelete.length > 0, replacedCount: toDelete.length };
 }
 
 /**
