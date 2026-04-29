@@ -99,9 +99,9 @@ function museRememberFormSubmitDesignatedUserFromSetup_() {
 }
 
 /** Bcc（本番で使うときはアドレスを入れ、USE_BCC_ON_SEND を true に） */
-var BCC_MAIL_ADDRESS_1_ = '';
+var BCC_MAIL_ADDRESS_1_ = 'yohaku.office2025@gmail.com';
 var BCC_MAIL_ADDRESS_2_ = '';
-var USE_BCC_ON_SEND_ = false;
+var USE_BCC_ON_SEND_ = true;
 
 /** スプレッドシート上のカスタムメニュー名 */
 var INQUIRY_MENU_NAME_ = 'お問い合わせ自動返信';

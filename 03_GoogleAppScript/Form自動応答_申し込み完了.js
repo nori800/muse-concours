@@ -47,9 +47,9 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
     // ---------- Bcc（本番までオフ） ----------
     // 入力する場所: 下の BCC_MAIL_ADDRESS_1 / BCC_MAIL_ADDRESS_2 にメールアドレス（文字列）を入れる。
     // 本番で Bcc を有効にする: USE_BCC_ON_SEND を true に変更（false の間は Bcc しません＝コメントアウトと同じ運用）。
-    const BCC_MAIL_ADDRESS_1 = '';
+    const BCC_MAIL_ADDRESS_1 = 'yohaku.office2025@gmail.com';
     const BCC_MAIL_ADDRESS_2 = '';
-    const USE_BCC_ON_SEND = false; // 本番: true
+    const USE_BCC_ON_SEND = true; // 本番: true
 
     const sendOptions = {
       name: MAIL_SENDER_DISPLAY_NAME

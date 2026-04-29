@@ -14,6 +14,11 @@ var VIDEO_SUBMIT_MAIL_SETTING_KEYS_ = {
   SUBJECT_ALT: "自動応答メール件名（動画URL・楽譜提出時）",
 };
 
+/** Bcc（本番で使うときはアドレスを入れ、USE_BCC_ON_SEND_ を true に） */
+var BCC_MAIL_ADDRESS_1_ = 'yohaku.office2025@gmail.com';
+var BCC_MAIL_ADDRESS_2_ = '';
+var USE_BCC_ON_SEND_ = true;
+
 /**
  * 設定セルの値から GoogleドキュメントのファイルIDを取り出す。
  * 共有URL（…/document/d/{id}/…）または ID のみ。
@@ -100,9 +105,19 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
     body = body.replace(pattern, replacements[key]);
   }
 
-  GmailApp.sendEmail(to, subject, body, {
+  var sendOptions = {
     name: "ミューズ事務局"
-  });
+  };
+  if (USE_BCC_ON_SEND_) {
+    var bccList = [BCC_MAIL_ADDRESS_1_, BCC_MAIL_ADDRESS_2_]
+      .map(function (a) { return String(a || "").trim(); })
+      .filter(function (a) { return a; });
+    if (bccList.length) {
+      sendOptions.bcc = bccList.join(",");
+    }
+  }
+
+  GmailApp.sendEmail(to, subject, body, sendOptions);
 }
 
 /**
