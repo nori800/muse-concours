@@ -100,7 +100,7 @@ function museRememberFormSubmitDesignatedUserFromSetup_() {
 
 /** Bcc（本番で使うときはアドレスを入れ、USE_BCC_ON_SEND を true に） */
 var BCC_MAIL_ADDRESS_1_ = 'yohaku.office2025@gmail.com';
-var BCC_MAIL_ADDRESS_2_ = '';
+var BCC_MAIL_ADDRESS_2_ = 'nihonmuse@gmail.com';
 var USE_BCC_ON_SEND_ = true;
 
 /** スプレッドシート上のカスタムメニュー名 */

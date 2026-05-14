@@ -396,6 +396,14 @@ function runPostCopySetupFromMenu() {
   }
 }
 
+/**
+ * 旧名称互換: 過去のメニュー/手順書で参照されている可能性があるため残す。
+ * 正式名称は runPostCopySetupFromMenu。
+ */
+function runPostCopySetupForMmMenu() {
+  return runPostCopySetupFromMenu();
+}
+
 // === シート正規化 ===
 
 function normalizeFormResponseSheets_(ss) {
