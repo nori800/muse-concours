@@ -813,6 +813,7 @@ function getInstructorsFromSheet_() {
 
   var data = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues();
   var instructors = [];
+  var seenInstructorKeys = {};
 
   for (var i = 0; i < data.length; i++) {
     var row = data[i];
@@ -821,6 +822,13 @@ function getInstructorsFromSheet_() {
 
     // 氏名が空の行はスキップ
     if (!name) continue;
+
+    // 【修正場所】指導者名簿生成の重複排除。
+    // 07_指導者一覧に同じ指導者が複数行ある場合、氏名+電話番号が同じ行は1件だけ出力する。
+    // 同姓同名でも電話番号が違う場合は別人の可能性があるため残す。
+    var instructorKey = name + '|' + phone;
+    if (seenInstructorKeys[instructorKey]) continue;
+    seenInstructorKeys[instructorKey] = true;
 
     instructors.push({
       name: name,
