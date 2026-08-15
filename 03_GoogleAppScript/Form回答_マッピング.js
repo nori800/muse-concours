@@ -199,7 +199,7 @@ function syncFormSubmitRowToCanonicalSheet_(e) {
 
   var lastCol = srcSheet.getLastColumn();
   var headers = srcSheet.getRange(1, 1, 1, lastCol).getValues()[0];
-  var values = srcSheet.getRange(srcRow, 1, srcRow, lastCol).getValues()[0];
+  var values = srcSheet.getRange(srcRow, 1, 1, lastCol).getValues()[0];
 
   // 正本が既に旧列定義でフォーム直結している場合はマッピングせずその行を採番
   if (String(srcSheet.getName()) === FORM_CANONICAL_SHEET_NAME && isCanonicalFormResponseHeaderRow_(headers)) {
@@ -217,19 +217,26 @@ function syncFormSubmitRowToCanonicalSheet_(e) {
   var rowVals = buildCanonicalRowFromNewForm_(headers, values);
   var canonSheet = ensureDstSheetAndHeaders_(ss, FORM_CANONICAL_SHEET_NAME, FORM_CANONICAL_HEADERS);
 
+  var n = FORM_CANONICAL_HEADERS.length;
+
   if (String(srcSheet.getName()) === FORM_CANONICAL_SHEET_NAME) {
-    var n = FORM_CANONICAL_HEADERS.length;
-    canonSheet.getRange(srcRow, 1, srcRow, n).setValues([rowVals]);
+    // 電話番号は「@ 書式を当ててから書く」。順序が逆だと先頭0が落ちる（2026-08-13 修正）
     applyTextFormatToPhoneColumnsOnRow_(canonSheet, srcRow);
+    canonSheet.getRange(srcRow, 1, 1, n).setValues([rowVals]);
     applyDurationFormatToCanonicalRow_(canonSheet, srcRow);
     var r2 = { sheet: canonSheet, row: srcRow };
     registerCanonicalRowForSubmit_(e, r2.sheet, r2.row);
     return r2;
   }
 
-  canonSheet.appendRow(rowVals);
-  var appendedRow = canonSheet.getLastRow();
+  // appendRow だと書式適用が後追いになり先頭0が落ちるため、行を確保してから書式→値の順で書く。
+  // 呼び出し元（issueReceiptNumbersOnFormSubmit_）のドキュメントロック内である前提。
+  var appendedRow = canonSheet.getLastRow() + 1;
+  if (appendedRow > canonSheet.getMaxRows()) {
+    canonSheet.insertRowsAfter(canonSheet.getMaxRows(), 1);
+  }
   applyTextFormatToPhoneColumnsOnRow_(canonSheet, appendedRow);
+  canonSheet.getRange(appendedRow, 1, 1, n).setValues([rowVals]);
   applyDurationFormatToCanonicalRow_(canonSheet, appendedRow);
   var r3 = { sheet: canonSheet, row: appendedRow };
   registerCanonicalRowForSubmit_(e, r3.sheet, r3.row);

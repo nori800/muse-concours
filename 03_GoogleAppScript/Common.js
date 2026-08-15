@@ -161,6 +161,46 @@ function onFormSubmit(e) {
     }
   } catch (err) {
     formSubmitTraceLog_("メール", "送信エラー: " + err.message, err.stack || null);
+    notifyOfficeOfMailFailure_(e, err);
+  }
+}
+
+/**
+ * 申込完了メールの送信に失敗したことを事務局へ知らせる。
+ * ログだけだと誰も見ないため（申込者に届いていないのに気づけない）、
+ * スクリプト実行ユーザーのアドレスへ通知する。
+ * @param {GoogleAppsScript.Events.SheetsOnFormSubmit} e
+ * @param {Error} err
+ */
+function notifyOfficeOfMailFailure_(e, err) {
+  try {
+    var to = String(Session.getEffectiveUser().getEmail() || '').trim();
+    if (!to) return;
+
+    var where = '不明';
+    try {
+      if (e && e.range) {
+        where = e.range.getSheet().getName() + ' の ' + e.range.getRow() + ' 行目';
+      }
+    } catch (eRange) {
+      where = '不明（range 取得不可）';
+    }
+
+    var lines = [
+      '申込完了メールの自動送信に失敗しました。申込者へ確認メールが届いていません。',
+      '',
+      '発生日時: ' + new Date(),
+      '対象行  : ' + where,
+      'エラー  : ' + (err && err.message ? err.message : String(err)),
+      '',
+      '申込データ自体はシートに記録されています。内容を確認のうえ、手動で連絡してください。'
+    ];
+
+    GmailApp.sendEmail(to, '【要対応】申込完了メールの自動送信に失敗しました', lines.join('\n'));
+  } catch (notifyErr) {
+    if (typeof formSubmitTraceLog_ === 'function') {
+      formSubmitTraceLog_('メール', '失敗通知の送信にも失敗: ' + notifyErr.message, null);
+    }
   }
 }
 

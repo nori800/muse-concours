@@ -67,41 +67,31 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
   }
 
   /**
-   * e.namedValues に加え、正本行のセルをマージする。
-   * 一次回答では namedValues のキーが h.i 等のフォーム列名のままだが、メールの参加内容は
-   * 正本の a.〜e.（マッピング後）を参照するため、正本1行分を上書きマージして揃える。
+   * メール本文の材料は「Form回答_正本」の1行だけから作る。
+   *
+   * かつては e.namedValues（フォームの生回答）に正本行を上書きマージしていたが、
+   * 空セルはスキップする実装だったため、振り替えで空のままになった正本の c.* 等に
+   * 生回答の c.*（意味が違う同名列）が残り、参加内容が二重に出ていた（2026-08-13 修正）。
+   * 生回答は一切混ぜない。正本行が取れないときは送信せず例外にする。
    */
   function buildMergedValuesForEmail_(e) {
-    const named = {};
-    if (e && e.namedValues) {
-      for (const key in e.namedValues) {
-        if (Object.prototype.hasOwnProperty.call(e.namedValues, key)) {
-          named[key] = e.namedValues[key];
-        }
-      }
-    }
-
-    var sheet = null;
-    var row = null;
+    var resolved = null;
     if (typeof resolveCanonicalSourceRowForFollowup_ === 'function') {
-      var resolved = resolveCanonicalSourceRowForFollowup_(e);
-      if (resolved && resolved.sheet && resolved.row > 1) {
-        sheet = resolved.sheet;
-        row = resolved.row;
-      }
+      resolved = resolveCanonicalSourceRowForFollowup_(e);
     }
-    if (!sheet || !row) {
-      if (e && e.range) {
-        sheet = e.range.getSheet();
-        row = e.range.getRow();
-      }
+    if (!resolved || !resolved.sheet || !(resolved.row > 1)) {
+      throw new Error('正本（Form回答_正本）の対象行を特定できませんでした。メール本文を組み立てられないため送信を中止します。');
     }
-    if (!sheet || !row || row <= 1) return named;
 
-    const lastCol = sheet.getLastColumn();
-    if (!lastCol) return named;
-    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-    const rowVals = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
+    var sheet = resolved.sheet;
+    var row = resolved.row;
+    var lastCol = sheet.getLastColumn();
+    if (!lastCol) {
+      throw new Error('正本シートに列がありません: ' + sheet.getName());
+    }
+
+    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    var rowVals = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
     var tz = null;
     try {
       tz = Session.getScriptTimeZone();
@@ -109,6 +99,7 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
       tz = 'Asia/Tokyo';
     }
 
+    var values = {};
     for (var i = 0; i < lastCol && i < headers.length; i++) {
       var key = String(headers[i] || '').trim();
       if (!key) continue;
@@ -118,15 +109,18 @@ function sendApplicationCompleteEmailOnFormSubmit_(e) {
       var cellStr = '';
       if (key.indexOf('演奏時間') >= 0 && typeof durationLikeToDisplayString_ === 'function') {
         cellStr = durationLikeToDisplayString_(v);
+      } else if (key.indexOf('電話番号') >= 0 && typeof normalizePhoneDigitsLeadingZero_ === 'function') {
+        // 既存行がセルの都合で数値化していても、読み出し側で先頭0を補う
+        cellStr = normalizePhoneDigitsLeadingZero_(v);
       } else if (v instanceof Date) {
         cellStr = Utilities.formatDate(v, tz, 'yyyy/MM/dd HH:mm:ss');
       } else {
         cellStr = String(v).trim();
       }
       if (!cellStr) continue;
-      named[key] = [cellStr];
+      values[key] = [cellStr];
     }
-    return named;
+    return values;
   }
   
   function buildLeaderInfo_(values) {
