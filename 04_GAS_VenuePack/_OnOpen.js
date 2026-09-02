@@ -28,8 +28,11 @@ function onOpen() {
     .addItem('審査｜審査員用採点用紙を生成', 'runGenerateScoringPaper')
     .addItem('審査｜採点表を生成',           'runGenerateScoringTables')
     .addSeparator()
-    .addItem('賞状｜賞状を生成',         'generateCertificatePDF')
-    .addItem('賞状｜表彰状データを更新（採点後、一覧で表示させたい場合のみ）', 'updateCertificateData')
+    .addItem('賞状｜【事前】賞状を生成（演奏順・賞名なし）', 'runGenerateCertificateInPerformanceOrder')
+    .addItem('賞状｜【当日①】表彰状データを更新（確定賞を入力したら最初に押す）', 'updateCertificateData')
+    .addSeparator()
+    .addItem('受賞発表｜【当日②】読み上げ用の紙を作成', 'runGenerateAwardAnnouncementReading')
+    .addItem('受賞発表｜【当日③】受賞者一覧を作成',     'runGenerateAwardList')
     .addToUi();
 
   ui.createMenu('動画審査')
@@ -616,9 +619,10 @@ function generateCertificatePDF() {
   try {
     var confirm = ui.alert(
       '確認',
-      '賞状ファイルを生成します。\n' +
+      '賞状ファイル（通常・当日用）を生成します。\n' +
       '（01_参加者一覧の全参加者が対象）\n' +
       '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '人数が多い場合は数分かかります。処理中は画面を触らずお待ちください。\n\n' +
       '実行しますか？',
       ui.ButtonSet.OK_CANCEL
     );
@@ -643,8 +647,250 @@ function generateCertificatePDF() {
       ui.ButtonSet.OK
     );
   } catch (e) {
-    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+    ui.alert('エラー', buildCertificateErrorMessage_(e), ui.ButtonSet.OK);
     Logger.log('generateCertificatePDF エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 演奏順・賞名なしの賞状ファイル（Google Docs）を生成するエントリポイント。
+ *
+ * 01_参加者一覧の全参加者について、03_タイムテーブルの演奏順に並べ替え、
+ * 19_表彰状_賞名なしをコピーして差し込む（賞名は空欄のまま）。
+ * 事前に印刷しておき、当日は賞名だけを差し込んで再印刷する運用。
+ * 演奏順が引けなかった参加者は末尾にまとめて生成し、完了ダイアログで知らせる。
+ */
+function runGenerateCertificateInPerformanceOrder() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var confirm = ui.alert(
+      '確認',
+      '演奏順・賞名なしの賞状ファイル（事前印刷用）を生成します。\n' +
+      '（01_参加者一覧の全参加者が対象、03_タイムテーブルの演奏順で並びます）\n' +
+      '賞名は空欄のまま生成されます（当日、賞が決まってから差し込みます）。\n' +
+      '同名のファイルが既に存在する場合は上書きされます。\n\n' +
+      '人数が多い場合は数分かかります。処理中は画面を触らずお待ちください。\n\n' +
+      '実行しますか？',
+      ui.ButtonSet.OK_CANCEL
+    );
+    if (confirm !== ui.Button.OK) return;
+
+    assertEnvironment();
+    showProgress('賞状ファイルを生成しています（演奏順・賞名なし）…');
+
+    var result = generateCertificateDocsInPerformanceOrder_();
+
+    // 演奏順が確認できなかった参加者がいる場合は、完了ダイアログより先に
+    // 単独の「要確認」アラートを出す（完了の安心感で読み飛ばされるのを防ぐため）。
+    if (result.unmatchedParticipants && result.unmatchedParticipants.length > 0) {
+      var unmatchedList = result.unmatchedParticipants.map(function(p) {
+        return '・' + p.receptionNo + ' ' + p.name;
+      }).join('\n');
+
+      ui.alert(
+        '要確認：演奏順が確認できなかった参加者がいます',
+        '対象: ' + result.unmatchedParticipants.length + '名\n\n' +
+        unmatchedList + '\n\n' +
+        'この方たちは生成には含まれていますが、演奏順が確認できなかったため\n' +
+        'ファイルの末尾に配置されています（落としてはいません）。\n\n' +
+        '03_タイムテーブルに該当する演奏順の記載があるか確認してください。\n' +
+        '確認しないまま当日を迎えると、その方の賞状だけ順番が合わない状態になります。',
+        ui.ButtonSet.OK
+      );
+    }
+
+    ui.alert(
+      '完了',
+      '賞状ファイル（演奏順・賞名なし）を生成しました。\n\n' +
+      '【生成ファイル】\n' +
+      '・' + result.fileName + '\n' +
+      '・参加者数: ' + result.participantCount + '名\n\n' +
+      'このファイルと同じフォルダに保存されています。\n\n' +
+      '【次のステップ】\n' +
+      '1. 生成されたファイルを開いて試し刷りを1枚する\n' +
+      '2. 18_表彰状で刷ったものと重ねて位置ズレを確認\n' +
+      '3. 問題なければ演奏順に印刷して当日使用\n' +
+      '4. 当日、賞が決まったら「02_表彰状_賞名のみ」の該当ページを開く\n' +
+      '5. 事前に刷った賞状からその賞の人の紙を選び、コースと氏名を確認する\n' +
+      '6. プリンターにセットして印刷する（賞ごとに4〜6を繰り返す）',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', buildCertificateErrorMessage_(e), ui.ButtonSet.OK);
+    Logger.log('runGenerateCertificateInPerformanceOrder エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+// ===========================================================================
+// 受賞発表（読み上げ用の紙／受賞者一覧）
+// ===========================================================================
+
+/**
+ * 受賞発表の読み上げ用の紙（10_受賞発表_読み上げ用）を作るエントリポイント。
+ *
+ * 06_表彰状データ と 03_タイムテーブルの演奏順から、コースごと・賞ごとに
+ * 演奏番号＋氏名を並べた読み上げ用の紙を作る（同じ賞の中は必ず演奏順）。
+ * 前提: 06_表彰状データ が作成済み（先に「賞状｜表彰状データを更新」を実行）
+ */
+function runGenerateAwardAnnouncementReading() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    // 押し忘れ防止: 確定賞を入力したのに表彰状データの更新を忘れていると
+    // 06_表彰状データが古いまま読み上げ紙が空になるため、ここで必ず確認する。
+    var updateConfirm = ui.alert(
+      '確認：表彰状データを更新してから作成しますか？',
+      '受賞発表の読み上げ用の紙を作成します。\n\n' +
+      '確定賞を入力したあと、まだ表彰状データを更新していない場合は\n' +
+      '「はい」を選んでください（更新してから作成します）。\n' +
+      '既に更新済みの場合は「いいえ」を選ぶと、今の06_表彰状データを\n' +
+      'そのまま使って作成します。\n\n' +
+      '（06_表彰状データが対象、03_タイムテーブルの演奏順で並びます）\n' +
+      '「' + CONFIG.SHEET_NAMES.AWARD_ANNOUNCEMENT_READING + '」シートが既にある場合は内容を洗い替えます。\n\n' +
+      '人数が多い場合は数分かかります。処理中は画面を触らずお待ちください。',
+      ui.ButtonSet.YES_NO_CANCEL
+    );
+    if (updateConfirm === ui.Button.CANCEL || updateConfirm === ui.Button.CLOSE) return;
+
+    assertEnvironment();
+
+    var updateResult = null;
+    if (updateConfirm === ui.Button.YES) {
+      showProgress('表彰状データを更新しています…');
+      // 中身は変えず呼び出すだけ（既存関数）。
+      updateResult = collectScoringResults();
+    }
+
+    showProgress('受賞発表の読み上げ用の紙を作成しています…');
+
+    var result = generateAwardAnnouncementReadingInternal_();
+
+    // 演奏順が確認できなかった受賞者がいる場合は、完了ダイアログより先に
+    // 単独の「要確認」アラートを出す（賞状の演奏順印刷と同じ作法）。
+    if (result.unmatchedParticipants && result.unmatchedParticipants.length > 0) {
+      var unmatchedList = result.unmatchedParticipants.map(function(p) {
+        return '・' + p.receptionNo + ' ' + p.name;
+      }).join('\n');
+
+      ui.alert(
+        '要確認：演奏順が確認できなかった受賞者がいます',
+        '対象: ' + result.unmatchedParticipants.length + '名\n\n' +
+        unmatchedList + '\n\n' +
+        'この方たちはシート末尾の「要確認」欄にまとめています（落としてはいません）。\n' +
+        '通常の並びには入れていないため、演奏順を確認してから読み上げ順を決めてください。\n\n' +
+        '03_タイムテーブルに該当する演奏順の記載があるか確認してください。',
+        ui.ButtonSet.OK
+      );
+    }
+
+    var updateResultMsg = updateResult
+      ? '【表彰状データの更新結果】\n' +
+        '・処理ファイル数: ' + updateResult.fileCount + '\n' +
+        '・受賞者数: ' + updateResult.awardCount + '\n' +
+        (updateResult.skippedFiles.length > 0
+          ? '・スキップされたファイル:\n' + updateResult.skippedFiles.join('\n') + '\n'
+          : '') +
+        '\n'
+      : '';
+
+    ui.alert(
+      '完了',
+      '受賞発表の読み上げ用の紙を作成しました。\n\n' +
+      updateResultMsg +
+      '【出力先】\n' +
+      '・' + result.sheetName + ' シート\n' +
+      '・受賞者数: ' + result.awardCount + '名\n\n' +
+      '【次のステップ】\n' +
+      '1. ' + result.sheetName + ' シートを開いて内容を確認する\n' +
+      '2. 印刷プレビューで各コースが途中で切れていないか必ず確認する\n' +
+      '　（Google Apps Scriptではスプレッドシートの改ページ位置を制御できないため、\n' +
+      '　　空行と罫線で割れにくくしていますが、完全には防げません）\n' +
+      '3. 問題なければ印刷して当日使用',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', buildAwardAnnouncementErrorMessage_(e), ui.ButtonSet.OK);
+    Logger.log('runGenerateAwardAnnouncementReading エラー: ' + e.message + '\n' + e.stack);
+  }
+}
+
+/**
+ * 受賞者一覧（11_受賞者一覧）を作るエントリポイント。
+ *
+ * 06_表彰状データ と 03_タイムテーブルの演奏順から、
+ * 演奏番号／氏名／部門／コース／賞 の一覧を作る（順位は出さない）。
+ * 前提: 06_表彰状データ が作成済み（先に「賞状｜表彰状データを更新」を実行）
+ */
+function runGenerateAwardList() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    // 押し忘れ防止: 確定賞を入力したのに表彰状データの更新を忘れていると
+    // 06_表彰状データが古いまま受賞者一覧が空になるため、ここで必ず確認する。
+    var updateConfirm = ui.alert(
+      '確認：表彰状データを更新してから作成しますか？',
+      '受賞者一覧を作成します。\n\n' +
+      '確定賞を入力したあと、まだ表彰状データを更新していない場合は\n' +
+      '「はい」を選んでください（更新してから作成します）。\n' +
+      '既に更新済みの場合は「いいえ」を選ぶと、今の06_表彰状データを\n' +
+      'そのまま使って作成します。\n\n' +
+      '（06_表彰状データが対象。演奏番号／氏名／部門／コース／賞の一覧です。順位は出しません）\n' +
+      '「' + CONFIG.SHEET_NAMES.AWARD_LIST + '」シートが既にある場合は内容を洗い替えます。\n\n' +
+      '人数が多い場合は数分かかります。処理中は画面を触らずお待ちください。',
+      ui.ButtonSet.YES_NO_CANCEL
+    );
+    if (updateConfirm === ui.Button.CANCEL || updateConfirm === ui.Button.CLOSE) return;
+
+    assertEnvironment();
+
+    var updateResult = null;
+    if (updateConfirm === ui.Button.YES) {
+      showProgress('表彰状データを更新しています…');
+      // 中身は変えず呼び出すだけ（既存関数）。
+      updateResult = collectScoringResults();
+    }
+
+    showProgress('受賞者一覧を作成しています…');
+
+    var result = generateAwardListInternal_();
+
+    if (result.unmatchedParticipants && result.unmatchedParticipants.length > 0) {
+      var unmatchedList = result.unmatchedParticipants.map(function(p) {
+        return '・' + p.receptionNo + ' ' + p.name;
+      }).join('\n');
+
+      ui.alert(
+        '要確認：演奏順が確認できなかった受賞者がいます',
+        '対象: ' + result.unmatchedParticipants.length + '名\n\n' +
+        unmatchedList + '\n\n' +
+        'この方たちは一覧には含まれていますが、演奏番号列が「(不明)」になっています（落としてはいません）。\n' +
+        '03_タイムテーブルに該当する演奏順の記載があるか確認してください。',
+        ui.ButtonSet.OK
+      );
+    }
+
+    var updateResultMsg = updateResult
+      ? '【表彰状データの更新結果】\n' +
+        '・処理ファイル数: ' + updateResult.fileCount + '\n' +
+        '・受賞者数: ' + updateResult.awardCount + '\n' +
+        (updateResult.skippedFiles.length > 0
+          ? '・スキップされたファイル:\n' + updateResult.skippedFiles.join('\n') + '\n'
+          : '') +
+        '\n'
+      : '';
+
+    ui.alert(
+      '完了',
+      '受賞者一覧を作成しました。\n\n' +
+      updateResultMsg +
+      '【出力先】\n' +
+      '・' + result.sheetName + ' シート\n' +
+      '・受賞者数: ' + result.awardCount + '名\n\n' +
+      '【次のステップ】\n' +
+      '1. ' + result.sheetName + ' シートを開いて内容を確認する',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    ui.alert('エラー', buildAwardAnnouncementErrorMessage_(e), ui.ButtonSet.OK);
+    Logger.log('runGenerateAwardList エラー: ' + e.message + '\n' + e.stack);
   }
 }
 
@@ -755,6 +1001,26 @@ function runGenerateVideoInstructorCoverLetters() {
 // ===========================================================================
 // ヘルパー関数
 // ===========================================================================
+
+/**
+ * 賞状生成のエラーメッセージに、現場向けの対処案内を付け足す。
+ *
+ * 会場名未設定・テンプレート未検出のような想定内エラーは e.message が既に
+ * 具体的な対処法を含んでいるが、想定外の例外（プロパティ未定義など）は
+ * 技術的なメッセージがそのまま出てしまい、当日現場では判断できない。
+ * そのため、どちらの場合でも末尾に共通の案内を必ず添える。
+ *
+ * @param {Error} e
+ * @returns {string}
+ * @private
+ */
+function buildCertificateErrorMessage_(e) {
+  return (e && e.message ? e.message : String(e)) +
+    '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
+    '解決しない場合は操作を止めて、開発担当に連絡してください。\n' +
+    '途中まで作られたファイルが会場フォルダに残っている可能性があります。' +
+    '連絡の際は生成中だったファイル名も伝えてください。';
+}
 
 /**
  * 04_表示順マスタの内容をプレビュー用に取得する。

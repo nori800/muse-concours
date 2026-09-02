@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>参照資料</title>
+<style>
+  :root {
+    --bg: #F2F1ED; --surface: #FFFFFF; --ink: #1A1A2E; --ink-soft: #66667A;
+    --line: #E2E0DA; --brand: #FF5C3A; --brand-soft: #FBEAE4; --brand-deep: #C23A1F;
+    --green: #00C9A7; --green-soft: #E2F7F0; --green-deep: #00775F;
+    --blue: #4A9FFF; --blue-soft: #E8F1FF; --blue-deep: #2B6FD4;
+    --yellow: #FFD166; --yellow-soft: #FFF4D9; --yellow-deep: #9A6E00;
+    --chip: #F1F0EC;
+    --font-sans: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    --font-display: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    --font-mono: 'IBM Plex Mono', 'SF Mono', Menlo, 'Noto Sans JP', monospace;
+    --type-display: 116px; --type-title: 54px; --type-h2: 40px;
+    --type-h3: 30px; --type-body: 27px; --type-small: 24px;
+    --pad-x: 100px; --pad-top: 72px; --pad-bottom: 56px;
+    --gap: 28px; --radius: 18px;
+    --footer-display: flex;
+  }
+  html, body { margin: 0; padding: 0; background: #11111F; }
+  .deck { display: flex; flex-direction: column; align-items: center; gap: 36px; padding: 48px 24px 72px; }
+  .deck-header { color: rgba(255,255,255,0.85); font-family: var(--font-sans); text-align: center; max-width: 900px; }
+  .deck-header h1 { font-size: 22px; margin: 0 0 6px; font-weight: 700; }
+  .deck-header p { font-size: 14px; margin: 0; color: rgba(255,255,255,0.5); line-height: 1.7; }
+  .slide { position: relative; width: 100%; max-width: 1500px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
+  .slide > section { width: 1920px; height: 1080px; position: absolute; top: 0; left: 0; transform-origin: top left; }
+  .slide-no { color: rgba(255,255,255,0.35); font-family: var(--font-mono); font-size: 13px; align-self: flex-end; max-width: 1500px; width: 100%; text-align: right; margin: -26px 0 0; }
+  @media print {
+    html, body { background: #fff; }
+    .deck { padding: 0; gap: 0; }
+    .deck-header, .slide-no { display: none; }
+    .slide { max-width: none; box-shadow: none; border-radius: 0; page-break-after: always; }
+  }
+</style>
+<div class="deck">
+<div class="deck-header"><h1>参照資料</h1><p>下へスクロールすると、表紙から順にすべてのページをご覧いただけます。印刷すると1ページ1枚で出力されます。</p></div>
+
+<!-- 1. 表紙 -->
+<div class="slide">
+<section data-label="表紙" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:64px 90px 56px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:28px;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.08em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+    <div style="width:1px; height:22px; background:var(--line);"></div>
+    <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.08em;">運営スタッフ用ドキュメント</div>
+  </div>
+  <div style="margin:auto 0; text-align:center;">
+    <h1 style="margin:0; font-family:var(--font-display); font-size:100px; font-weight:900; letter-spacing:0.02em; line-height:1.15;">ミューズコンクール運営</h1>
+    <div style="margin-top:4px; font-family:var(--font-display); font-size:84px; font-weight:900; color:var(--brand); letter-spacing:0.06em;">参照資料</div>
+    <p style="margin:40px auto 0; max-width:1150px; font-size:var(--type-body); line-height:1.8; color:var(--ink-soft);">実作業中に「一覧だけ」「エラーだけ」「名前のルールだけ」を見たいときに使うリファレンス集です。<br>本ファイルの表は、<strong>02_実作業マニュアル.md</strong>（手順1・手順2・手順14 等）の該当手順と突き合わせて確認してください。</p>
+    <div style="display:flex; justify-content:center; gap:20px; margin-top:44px;">
+      <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:500; padding:10px 34px; border-radius:999px;">バージョン 2.1</div>
+      <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:500; padding:10px 34px; border-radius:999px;">最終更新 2026年4月6日</div>
+    </div>
+  </div>
+  <div style="border-top:2px solid var(--brand); padding-top:30px; display:grid; grid-template-columns:repeat(4, 1fr); gap:24px;">
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">使用するもの</div><div style="font-size:26px; font-weight:700;">Google スプレッドシート・ドライブ・Docs</div></div>
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">対象者</div><div style="font-size:26px; font-weight:700;">運営スタッフ</div></div>
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">最終更新</div><div style="font-size:26px; font-weight:700;">2026年4月6日（v2.1）</div></div>
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">詳細資料</div><div style="font-size:26px; font-weight:700;">02_実作業マニュアル.md／全体把握メモ.md</div></div>
+  </div>
+</section>
+</div>
+<div class="slide-no">1 / 28</div>
+
+<!-- 2. 目次 -->
+<div class="slide">
+<section data-label="目次" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Contents</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:baseline; gap:32px; margin-top:18px;">
+    <h2 style="margin:0; font-size:44px; font-weight:900;">本書の構成</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft);">6章構成。用語からトラブル対応、命名規則まで一気に引ける早見表です。</p>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:1fr 1fr; gap:var(--gap); margin-top:40px; margin-bottom:32px;">
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第1章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">用語・手作業ポイント</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">用語集3件<br>手作業ポイント14件</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第2章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">エラー時の確認手順</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">エラー1〜7<br>想定原因と対処</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第3章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">よくあるミス／注意箇所</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">よくあるミス10件<br>修正されやすいシート・列</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第4章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">シート一覧・メニュー一覧</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">全シート名一覧<br>全メニュー項目一覧</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第5章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">テンプレート・命名規則</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">テンプレ15件・命名規則12件<br>フォルダ構成図</div>
+</div>
+<div style="background:var(--ink); color:#fff; border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第6章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">チェックリスト・問い合わせ</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:rgba(255,255,255,0.72); line-height:1.6;">作業前後チェック・問い合わせ項目<br>動画審査の差分・補足</div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">2 / 28</div>
+
+<!-- 3. 第1章とびら -->
+<div class="slide">
+<section data-label="第1章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 1</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">01</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">用語・手作業ポイント</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">短い用語集と、年度を通じて手作業が発生するポイントの一覧です。</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">用語（短く）</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">手作業ポイント一覧</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.55);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">3 / 28</div>
+
+<!-- 4. 用語 -->
+<div class="slide">
+<section data-label="用語（短く）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Glossary</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">用語（短く）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">詳しい設計や GAS ファイル対応は 全体把握メモ.md を参照。</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:26px; margin-top:24px; margin-bottom:24px;">
+<div style="background:var(--surface); border-radius:14px; padding:30px 40px; display:flex; gap:32px; align-items:flex-start;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); font-size:var(--type-h3); font-weight:900; padding:8px 30px; border-radius:999px; flex-shrink:0;">GAS</div>
+  <div style="font-size:var(--type-body); line-height:1.7; padding-top:8px;">Google Apps Script。スプレッドシートのメニューから実行する自動処理。</div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:30px 40px; display:flex; gap:32px; align-items:flex-start;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); font-size:var(--type-h3); font-weight:900; padding:8px 30px; border-radius:999px; flex-shrink:0;">IMPORTRANGE</div>
+  <div style="font-size:var(--type-body); line-height:1.7; padding-top:8px;">別ブックからデータを参照する関数。初回に「アクセスを許可」が必要。</div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:30px 40px; display:flex; gap:32px; align-items:flex-start;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); font-size:var(--type-h3); font-weight:900; padding:8px 30px; border-radius:999px; flex-shrink:0; white-space:nowrap;">Form回答_正本</div>
+  <div style="font-size:var(--type-body); line-height:1.7; padding-top:8px;">フォーム回答を整形したシート。転記・メールの参照元。</div>
+</div>
+  </div>
+  <div style="background:var(--chip); border-radius:14px; padding:20px 32px; font-size:var(--type-small); line-height:1.6;"><strong>関連</strong>　□チェックリストは 02_実作業マニュアル.md（手順1・手順2・手順14 等）に詳細あり。本ファイルの表と突き合わせて確認する。</div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">4 / 28</div>
+
+<!-- 5. 手作業ポイント一覧 1/2 -->
+<div class="slide">
+<section data-label="手作業ポイント一覧（1/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Manual Tasks 1/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">手作業ポイント一覧（1/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">年度開始前〜受付中に発生するポイント（#0〜#4）</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:20px;">
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; padding:14px 0; font-size:var(--type-small); font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);">
+  <div>#</div><div>作業</div><div>タイミング</div><div>主な場所</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">0</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">ルート・<strong>00_テンプレート</strong>の構成・ファイル欠けの確認</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">年度開始前（GAS より前）</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">Google Drive</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">0b</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">テンプレート（SS・Docs）の内容が今年度用に問題ないかの確認</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">同上</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">各テンプレ</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">0c</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">参加申込等フォームの質問・選択肢の確認（紐づけ前）</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">同上</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">Google フォーム</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">1</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>40_審査員へご案内</strong> 等 Docs 更新</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">年度開始前</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">Google Docs</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">2</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>41_審査員_振込先口座および交通費清算</strong> 更新</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">年度開始前</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">Google Docs</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">3</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>50_申込完了｜自動応答メール本文</strong> 更新（<code>{{...}}</code>は残す）</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">年度開始前</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">Google Docs</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">4</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">入金確認の記録</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">受付中</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>入金確認</strong></div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">5 / 28</div>
+
+<!-- 6. 手作業ポイント一覧 2/2 -->
+<div class="slide">
+<section data-label="手作業ポイント一覧（2/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Manual Tasks 2/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">手作業ポイント一覧（2/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">締切後〜事後に発生するポイント（#5〜#11）</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:20px;">
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; padding:14px 0; font-size:var(--type-small); font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);">
+  <div>#</div><div>作業</div><div>タイミング</div><div>主な場所</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">5</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">IMPORTRANGE 許可</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">締切後・各運営管理シート</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>00_設定</strong> ほか</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">6</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">開催日・時刻・インターバル確認</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">締切後</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>00_設定</strong></div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">7</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">表示順入力</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">締切後</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>04_表示順マスタ</strong> E 列</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">8</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">休憩入力</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">タイムテーブル作成時</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>03_タイムテーブル</strong> L 列</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">9</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">採点入力</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">当日</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">採点表 <strong>点数入力</strong></div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">10</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">確定賞の選択（会場審査）／賞の選択（動画審査）</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">当日</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">採点表 <strong>順位順</strong>（会場審査は「確定賞」列）</div>
+</div>
+<div style="display:grid; grid-template-columns:0.6fr 3.2fr 1.6fr 1.8fr; gap:24px; align-items:center; padding:18px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">11</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">賞状の重ね刷り（会場審査）／賞状の賞名入力・印刷、送付状の賞名修正（動画審査）</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">事後</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">生成 Docs</div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">6 / 28</div>
+
+<!-- 7. 第2章とびら -->
+<div class="slide">
+<section data-label="第2章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 2</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">02</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">エラー時の確認手順</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">代表的なエラー7件について、想定原因と対処手順をまとめています。</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">エラー1〜7</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.55);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">7 / 28</div>
+
+<!-- 8. エラー1-3 -->
+<div class="slide">
+<section data-label="エラー時の確認手順（1〜3）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Errors 1-3</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">エラー時の確認手順（1〜3）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">以下で解決しない場合は、開発担当までご連絡ください。</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; margin-top:18px; margin-bottom:16px;">
+<div style="display:flex; flex-direction:column; gap:8px;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">エラー1　<strong>01_参加者一覧</strong> が空 / データが入らない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:6px;">
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">想定原因：IMPORTRANGE 未許可。</div>
+<div style="font-size:22px; line-height:1.5;">①該当の <strong>00_{会場名}_運営管理シート_{年度}</strong> を開く　②<strong>01_参加者一覧</strong> を開き「アクセスを許可」をクリック　③同様に <strong>00_設定・02_審査員一覧・04_表示順マスタ・07_指導者一覧・08_生徒・指導者紐付け一覧</strong> でエラーがあれば許可　④再度、失敗していたメニューから処理を実行</div>
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">参考画像：IMPORTRANGE未許可時のエラー表示の例（33_error_importrange.png）※画像は準備中</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:8px;">
+  <div style="background:var(--yellow-soft); color:var(--yellow-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">エラー2　テンプレートが見つからない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:6px;">
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">想定原因：<strong>03_審査テンプレートフォルダID</strong> の誤り、またはテンプレートファイル名の変更。</div>
+<div style="font-size:22px; line-height:1.5;">①運営管理シート <strong>00_設定</strong> で <strong>03_審査テンプレートフォルダID</strong> を確認　②フォルダを開きテンプレート一覧と完全一致する名前か確認　③誤ってリネームした場合は元に戻す</div>
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">参考画像：テンプレート未検出のエラーダイアログ例（34_error_template_not_found.png）※画像は準備中</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:8px;">
+  <div style="background:var(--blue-soft); color:var(--blue-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">エラー3　タイムテーブルに参加者が含まれない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:6px;">
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">想定原因：<strong>04_表示順マスタ</strong> と <strong>名簿｜生徒</strong> 側のコース名の不一致、またはマスタ未登録。典型例：末尾スペース、全角半角、「課題曲の部」と「課題曲」など。</div>
+<div style="font-size:22px; line-height:1.5;">①警告に出た部門／種別／コースをメモ　②方法A：<strong>04_表示順マスタ</strong> に行を追加しE列に表示順を入れる　③方法B：<strong>00_申し込み管理シート</strong> の <strong>名簿｜生徒</strong> でコース名をマスタの表記に合わせて修正　④「日程｜タイムスケジュール下書き生成」をやり直す</div>
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">参考画像：タイムテーブル未マッチ警告の例（35_warning_unmatched.png）※画像は準備中</div>
+  </div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">8 / 28</div>
+
+<!-- 9. エラー4-6 -->
+<div class="slide">
+<section data-label="エラー時の確認手順（4〜6）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Errors 4-6</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">エラー時の確認手順（4〜6）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">以下で解決しない場合は、開発担当までご連絡ください。</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; margin-top:20px; margin-bottom:18px;">
+<div style="display:flex; flex-direction:column; gap:8px;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">エラー4　受付番号が途中から始まる</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:6px;">
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">想定原因：採番カウンタのリセットが必要（DocumentProperties 管理）。</div>
+<div style="font-size:22px; line-height:1.5;">対処：開発者にカウンタリセットを依頼し、発生日時・ファイル URL を伝える。</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:8px;">
+  <div style="background:var(--yellow-soft); color:var(--yellow-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">エラー5　表彰状データ更新でスキップされる</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:6px;">
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">想定原因：採点ファイルの <strong>順位順</strong> シート名が想定と異なる。</div>
+<div style="font-size:22px; line-height:1.5;">①完了メッセージのスキップされたファイル名を確認　②該当ファイルでシート名が正確に <strong>順位順</strong> か確認（スペース・全半角）</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:8px;">
+  <div style="background:var(--blue-soft); color:var(--blue-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">エラー6　フォーム転記が動かない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:6px;">
+<div style="font-size:22px; line-height:1.5; color:var(--ink-soft);">想定原因：フォームの質問タイトル変更やヘッダー不一致。</div>
+<div style="font-size:22px; line-height:1.5;">①<strong>フォーム</strong>＞<strong>Form項目一覧を更新</strong> を実行　②<strong>Form回答_正本</strong> に期待どおりの列で入っているか確認　③必要ならフォーム側のタイトルを元の想定に戻す</div>
+  </div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">9 / 28</div>
+
+<!-- 10. エラー7 -->
+<div class="slide">
+<section data-label="エラー時の確認手順（7）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Error 7</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">エラー時の確認手順（7）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">以下で解決しない場合は、開発担当までご連絡ください。</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; margin-top:20px; margin-bottom:18px;">
+<div style="display:flex; flex-direction:column; gap:10px;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); border-radius:12px; padding:10px 30px; font-size:var(--type-body); font-weight:700;">エラー7　自動応答メールが送られない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:26px 36px; display:flex; flex-direction:column; gap:16px;">
+<div style="display:flex; gap:20px; align-items:flex-start;">
+  <div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-size:25px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">1</div>
+  <div style="font-size:var(--type-body); line-height:1.6; padding-top:2px;"><strong>設定</strong> の <strong>50_申込完了｜自動応答メール本文ファイルID</strong> が有効な Docs を指すか。</div>
+</div>
+<div style="display:flex; gap:20px; align-items:flex-start;">
+  <div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-size:25px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">2</div>
+  <div style="font-size:var(--type-body); line-height:1.6; padding-top:2px;"><strong>自動応答メール件名（申し込み時）</strong> が空でないか。</div>
+</div>
+<div style="display:flex; gap:20px; align-items:flex-start;">
+  <div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-size:25px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">3</div>
+  <div style="font-size:var(--type-body); line-height:1.6; padding-top:2px;">フォーム回答に <strong>メールアドレス</strong> が含まれているか。</div>
+</div>
+  </div>
+</div>
+  </div>
+<div style="background:var(--chip); border-radius:14px; padding:20px 32px; font-size:var(--type-small); line-height:1.6; margin-bottom:8px;">この章（エラー1〜7）はすべて「以下で解決しない場合は開発担当まで連絡」が前提。連絡時に伝える情報は第6章「問い合わせ時に伝える情報」を参照。</div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">10 / 28</div>
+
+<!-- 11. 第3章とびら -->
+<div class="slide">
+<section data-label="第3章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 3</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">03</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">よくあるミス／注意箇所</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">起こりやすいミスと、変更しやすい（＝影響が大きい）シート・列をまとめています。</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">よくあるミス10件</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">修正されやすいシート・列</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.55);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">11 / 28</div>
+
+<!-- 12. よくあるミス 1/2 -->
+<div class="slide">
+<section data-label="よくあるミス（1/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Common Mistakes 1/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">よくあるミス（1/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">#1〜#5</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:16px;">
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; padding:14px 0; font-size:var(--type-small); font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);">
+  <div>#</div><div>内容</div><div>影響</div><div>対処のヒント</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">1</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">IMPORTRANGE 未許可</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">一覧空・生成失敗</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">第3部の手順で全シート許可</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">2</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">E 列（表示順）未入力</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">タイムテーブルにコースが出ない</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">数字を入れて再生成</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">3</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">審査員未登録のまま採点用紙生成</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">0 件など</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>02_審査員一覧</strong> を確認</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">4</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">賞未入力のまま集計・賞状</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">漏れ</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">全コースの賞を入れてから</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">5</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">開催日未設定</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">日付が空</div>
+  <div style="font-size:var(--type-small); line-height:1.5;"><strong>00_設定</strong> を確認</div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">12 / 28</div>
+
+<!-- 13. よくあるミス 2/2 -->
+<div class="slide">
+<section data-label="よくあるミス（2/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Common Mistakes 2/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">よくあるミス（2/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">#6〜#10</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:16px;">
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; padding:14px 0; font-size:var(--type-small); font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);">
+  <div>#</div><div>内容</div><div>影響</div><div>対処のヒント</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">6</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">テンプレファイル名を変えた</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">テンプレ未検出</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">一覧どおりに復元</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">7</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">送付状の「賞名」未修正</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">誤表記のまま送付</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">各 Docs を開いて修正</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">8</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">完了 OK 未クリック</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">反映されない</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">必ず OK</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">9</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">メールの <code>{{...}}</code> 削除</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">差し込み失敗</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">プレースホルダを復元</div>
+</div>
+<div style="display:grid; grid-template-columns:0.5fr 2.6fr 1.8fr 2fr; gap:24px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:var(--type-body); font-weight:700; color:var(--brand-deep);">10</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">審査員向け Docs の年度未更新</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">古い情報が配布される</div>
+  <div style="font-size:var(--type-small); line-height:1.5;">年度ごとに確認</div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">13 / 28</div>
+
+<!-- 14. 修正が必要になりやすいシート・列 -->
+<div class="slide">
+<section data-label="修正が必要になりやすいシート・列" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Sensitive Cells</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">修正が必要になりやすいシート・列</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">変更すると影響範囲が広い箇所。編集前に用途を確認する。</p>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:44px; margin-top:24px; margin-bottom:20px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:10px; min-height:0;">
+      <div style="font-size:var(--type-h3); font-weight:900;">00_申し込み管理シート</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; padding:10px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);">
+  <div>シート</div><div>変更しやすい箇所</div><div>影響</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">設定</div><div style="font-size:20px; line-height:1.5;">B2〜B8 付近</div><div style="font-size:20px; line-height:1.5;">フォーム・メール・フォルダ連携全体</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">会場マスタ</div><div style="font-size:20px; line-height:1.5;">会場名</div><div style="font-size:20px; line-height:1.5;">生成会場数・振り分け</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">名簿｜生徒</div><div style="font-size:20px; line-height:1.5;">コース・会場</div><div style="font-size:20px; line-height:1.5;">タイムテーブル・採点表</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">採点ルールマスタ</div><div style="font-size:20px; line-height:1.5;">K 列（有効）</div><div style="font-size:20px; line-height:1.5;">採点用紙・採点表</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">入金確認</div><div style="font-size:20px; line-height:1.5;">入金列</div><div style="font-size:20px; line-height:1.5;">運用上の記録（他処理への影響は手順書上は限定的）</div>
+</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; min-height:0;">
+      <div style="font-size:var(--type-h3); font-weight:900;">運営管理シート（各会場）</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; padding:10px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);">
+  <div>シート</div><div>変更しやすい箇所</div><div>影響</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">00_設定</div><div style="font-size:20px; line-height:1.5;">開催日・開始時刻・インターバル</div><div style="font-size:20px; line-height:1.5;">日程・タイムテーブル</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">03_タイムテーブル</div><div style="font-size:20px; line-height:1.5;">L 列（休憩）、K 列（インターバル）</div><div style="font-size:20px; line-height:1.5;">再計算結果</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">04_表示順マスタ</div><div style="font-size:20px; line-height:1.5;">E 列</div><div style="font-size:20px; line-height:1.5;">演奏順</div>
+</div>
+<div style="display:grid; grid-template-columns:1.3fr 1.6fr 1.8fr; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:22px; font-weight:700;">採点表</div><div style="font-size:20px; line-height:1.5;">順位順 の賞</div><div style="font-size:20px; line-height:1.5;">表彰状データ・賞状</div>
+</div>
+    </div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">14 / 28</div>
+
+<!-- 15. 第4章とびら -->
+<div class="slide">
+<section data-label="第4章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 4</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">04</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">シート一覧・メニュー一覧</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">申し込み管理シート・各会場運営管理シートの全シート名と、全メニュー項目を一覧化しています。</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">シート一覧</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">メニュー一覧</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.55);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">15 / 28</div>
+
+<!-- 16. シート一覧 -->
+<div class="slide">
+<section data-label="シート一覧" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Sheet List</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">シート一覧</h2>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:44px; margin-top:24px; margin-bottom:20px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:8px; min-height:0;">
+      <div style="font-size:var(--type-h3); font-weight:900;">00_申し込み管理シート</div>
+<div style="display:flex; flex-direction:column; gap:9px; margin-top:6px;">
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">設定</div><div style="font-size:20px; color:var(--ink-soft);">ID・年度・メール設定</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">フォームの回答 / フォームの回答 1</div><div style="font-size:20px; color:var(--ink-soft);">フォーム生データ</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">Form回答_正本</div><div style="font-size:20px; color:var(--ink-soft);">整形済み回答</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">Form項目一覧</div><div style="font-size:20px; color:var(--ink-soft);">項目一覧出力先</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">名簿｜生徒 / 名簿｜指導者</div><div style="font-size:20px; color:var(--ink-soft);">名簿</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">入金確認</div><div style="font-size:20px; color:var(--ink-soft);">入金管理</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">会場マスタ / 大会マスタ / 審査員マスタ</div><div style="font-size:20px; color:var(--ink-soft);">マスタ</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">日程設定マスタ / 採点ルールマスタ / 課題曲マスタ / 賞名マスタ</div><div style="font-size:20px; color:var(--ink-soft);">マスタ</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">生徒・指導者紐付け一覧</div><div style="font-size:20px; color:var(--ink-soft);">紐付け</div></div>
+</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px; min-height:0;">
+      <div style="font-size:var(--type-h3); font-weight:900;">各会場 運営管理シート</div>
+<div style="display:flex; flex-direction:column; gap:9px; margin-top:6px;">
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">00_設定</div><div style="font-size:20px; color:var(--ink-soft);">会場・ID・日時</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">01_参加者一覧</div><div style="font-size:20px; color:var(--ink-soft);">当会場の参加者</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">02_審査員一覧</div><div style="font-size:20px; color:var(--ink-soft);">当会場の審査員</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">03_タイムテーブル</div><div style="font-size:20px; color:var(--ink-soft);">演奏順・時刻</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">04_表示順マスタ</div><div style="font-size:20px; color:var(--ink-soft);">コース順（E 列手入力）</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">05_採点ファイル一覧</div><div style="font-size:20px; color:var(--ink-soft);">生成済み採点ファイル記録</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">06_表彰状データ</div><div style="font-size:20px; color:var(--ink-soft);">受賞者集約</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">07_指導者一覧</div><div style="font-size:20px; color:var(--ink-soft);">指導者</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">08_生徒・指導者紐付け一覧</div><div style="font-size:20px; color:var(--ink-soft);">動画送付状など</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">10_受賞発表_読み上げ用</div><div style="font-size:20px; color:var(--ink-soft);">表彰式の読み上げ用</div></div>
+<div style="display:flex; gap:16px; align-items:baseline; padding:8px 0; border-bottom:1px solid var(--line);"><div style="font-size:21px; font-weight:700; width:270px; flex-shrink:0;">11_受賞者一覧</div><div style="font-size:20px; color:var(--ink-soft);">受賞者の確認用</div></div>
+</div>
+    </div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">16 / 28</div>
+
+<!-- 17. メニュー一覧 1/2 -->
+<div class="slide">
+<section data-label="メニュー一覧（1/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Menu List 1/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">メニュー一覧（1/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">新年度セットアップ・申し込み管理シート・動画審査</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:26px; margin-top:22px; margin-bottom:20px;">
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:8px;">00_新年度セットアップ管理</div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; padding:10px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);"><div>メニュー</div><div>項目</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">初期セットアップ</div><div style="font-size:22px;">テンプレートフォルダのコピー</div></div>
+</div>
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:8px;">00_申し込み管理シート</div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; padding:10px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);"><div>メニュー</div><div>項目</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">フォーム</div><div style="font-size:22px;">Form項目一覧を更新</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">ミューズ管理</div><div style="font-size:22px;">年度セットアップ（フォーム紐づけ・シート整理）</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">ミューズ管理</div><div style="font-size:22px;">全会場を一括セットアップ</div></div>
+</div>
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:8px;">各会場 — 動画審査</div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; padding:10px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);"><div>項目</div><div>機能</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">審査｜採点表を生成</div><div style="font-size:22px;">動画用</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">審査｜審査員用採点用紙を生成</div><div style="font-size:22px;">動画用</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">賞状｜賞状を生成</div><div style="font-size:22px;">動画用</div></div>
+<div style="display:grid; grid-template-columns:1.4fr 3fr; gap:20px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">賞状｜指導者宛送付状を生成</div><div style="font-size:22px;">指導者ごと</div></div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">17 / 28</div>
+
+<!-- 18. メニュー一覧 2/2 -->
+<div class="slide">
+<section data-label="メニュー一覧（2/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Menu List 2/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">メニュー一覧（2/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">各会場 00_運営管理シート — 会場審査</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:16px;">
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; padding:10px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);"><div>項目</div><div>機能</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">日程｜タイムスケジュール下書き生成</div><div style="font-size:22px;">下書き作成</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">日程｜タイムテーブル時刻再計算</div><div style="font-size:22px;">休憩反映後の時刻計算</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">日程｜日程表を生成</div><div style="font-size:22px;">日程表ファイル</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">名簿｜参加者受付名簿を生成</div><div style="font-size:22px;">部門別</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">名簿｜参加者名簿を生成</div><div style="font-size:22px;">部門別</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">名簿｜指導者名簿を生成</div><div style="font-size:22px;">1 ファイル</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">名簿｜演奏曲目リストを生成</div><div style="font-size:22px;">自由曲</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">審査｜審査員用採点用紙を生成</div><div style="font-size:22px;">審査員ごと</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">審査｜採点表を生成</div><div style="font-size:22px;">コース別</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">賞状｜【事前】賞状を生成（演奏順・賞名なし）</div><div style="font-size:22px;">Docs 生成（事前印刷用）</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">賞状｜【当日①】表彰状データを更新（確定賞を入力したら最初に押す）</div><div style="font-size:22px;">集約（06_表彰状データ）</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">受賞発表｜【当日②】読み上げ用の紙を作成</div><div style="font-size:22px;">10_受賞発表_読み上げ用</div></div>
+<div style="display:grid; grid-template-columns:2.4fr 1.6fr; gap:20px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px;">受賞発表｜【当日③】受賞者一覧を作成</div><div style="font-size:22px;">11_受賞者一覧</div></div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">18 / 28</div>
+
+<!-- 19. 第5章とびら -->
+<div class="slide">
+<section data-label="第5章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 5</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">05</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">テンプレート・命名規則</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">審査テンプレート一覧・生成ファイルの命名規則・全体のフォルダ構成をまとめています。</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">テンプレートファイル一覧</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">命名規則</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">フォルダ構成図</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.55);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">19 / 28</div>
+
+<!-- 20. テンプレートファイル一覧 -->
+<div class="slide">
+<section data-label="テンプレートファイル一覧" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Templates</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">テンプレートファイル一覧</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">03_審査テンプレート内。ファイル名は変更禁止（システムがこの名前で検索します）。</p>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:repeat(3, 1fr); gap:16px 28px; margin-top:24px; margin-bottom:16px; align-content:center;">
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">00_運営管理シート</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">11_日程表</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">12_参加者受付名簿</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">13_参加者名簿</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">14_指導者名簿</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">15_演奏曲目</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">16_審査員用採点用紙</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">17_採点結果入力</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">18_表彰状</div><div style="font-size:17px; color:var(--ink-soft);">Google Docs</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">30_動画_審査員用採点用紙</div><div style="font-size:17px; color:var(--ink-soft);">スプレッドシート</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">31_動画_表彰状</div><div style="font-size:17px; color:var(--ink-soft);">Google Docs</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">32_指導者宛送付状_動画</div><div style="font-size:17px; color:var(--ink-soft);">Google Docs</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">40_審査員へご案内</div><div style="font-size:17px; color:var(--ink-soft);">Docs（手編集）</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">41_審査員_振込先口座および交通費清算</div><div style="font-size:17px; color:var(--ink-soft);">Docs（手編集）</div></div>
+<div style="background:var(--surface); border-radius:10px; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px;"><div style="font-size:21px; font-weight:700;">50_申込完了｜自動応答メール本文</div><div style="font-size:17px; color:var(--ink-soft);">Docs（メール本文）</div></div>
+  </div>
+<div style="background:var(--brand-soft); border-radius:14px; padding:18px 30px; font-size:var(--type-small); line-height:1.6;"><strong style="color:var(--brand-deep);">注意　</strong>審査テンプレフォルダに置くファイルは上記で固定です。ファイル名を変えたり、ファイルを足したりしないでください（詳細は 02_実作業マニュアル.md 手順2.3）。</div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">20 / 28</div>
+
+<!-- 21. 生成ファイルの命名規則 -->
+<div class="slide">
+<section data-label="生成ファイルの命名規則" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Naming Rules</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">生成ファイルの命名規則</h2>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:14px;">
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; padding:12px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);"><div>接頭辞</div><div>カテゴリ</div><div>パターン例</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">00</div><div style="font-size:22px;">運営管理</div><div style="font-size:22px; font-family:var(--font-mono);">00_{会場名}_運営管理シート_{年度}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">10</div><div style="font-size:22px;">日程</div><div style="font-size:22px; font-family:var(--font-mono);">10_{会場名}_日程表</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">20</div><div style="font-size:22px;">受付名簿</div><div style="font-size:22px; font-family:var(--font-mono);">20_{会場名}_参加者受付名簿_{部門}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">21</div><div style="font-size:22px;">参加者名簿</div><div style="font-size:22px; font-family:var(--font-mono);">21_{会場名}_参加者名簿_{部門}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">22</div><div style="font-size:22px;">指導者名簿</div><div style="font-size:22px; font-family:var(--font-mono);">22_{会場名}_指導者名簿</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">23</div><div style="font-size:22px;">演奏曲目</div><div style="font-size:22px; font-family:var(--font-mono);">23_{会場名}_演奏曲目_{種別}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">30</div><div style="font-size:22px;">採点用紙</div><div style="font-size:22px; font-family:var(--font-mono);">30_{会場名}_審査員用採点用紙_{審査員名}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">30</div><div style="font-size:22px;">採点用紙（動画）</div><div style="font-size:22px; font-family:var(--font-mono);">30_{会場名}_審査員用採点用紙_動画_{審査員名}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">40</div><div style="font-size:22px;">賞状</div><div style="font-size:22px; font-family:var(--font-mono);">40_{会場名}_賞状_全参加者 / 40_{会場名}_賞状_動画</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">41</div><div style="font-size:22px;">送付状</div><div style="font-size:22px; font-family:var(--font-mono);">41_{会場名}_送付状_{指導者名}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">50</div><div style="font-size:22px;">採点表</div><div style="font-size:22px; font-family:var(--font-mono);">50_{会場名}_採点表_{部門}_{種別}_{コース}</div></div>
+<div style="display:grid; grid-template-columns:0.9fr 1.6fr 3.5fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:24px; font-weight:900; color:var(--brand-deep);">50</div><div style="font-size:22px;">採点表（動画）</div><div style="font-size:22px; font-family:var(--font-mono);">50_{会場名}_採点表_動画_{種別}_{コース}</div></div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">21 / 28</div>
+
+<!-- 22. ファイル構成図 -->
+<div class="slide">
+<section data-label="ファイル構成図（概要）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Folder Structure</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ファイル構成図（概要）</h2>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1.1fr 1fr; gap:44px; margin-top:24px; margin-bottom:24px; min-height:0;">
+    <div style="background:var(--ink); color:#fff; border-radius:14px; padding:32px 36px; font-family:var(--font-mono); font-size:22px; line-height:1.9; overflow:auto;">
+ミューズコンクール（ルート）<br>
+├── 00_新年度セットアップ管理<br>
+├── 00_テンプレート/<br>
+│&nbsp;&nbsp;&nbsp;├── 02_運営管理/00_申し込み管理シート<br>
+│&nbsp;&nbsp;&nbsp;└── 03_審査テンプレート/（テンプレート一式・Docs）<br>
+└── {年度}年度/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── 01_申し込みForm/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── 02_運営管理/00_申し込み管理シート　← データの中心<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── 10_会場審査/{会場名}/…生成物…<br>
+&nbsp;&nbsp;&nbsp;&nbsp;└── 30_動画審査/{会場名}/…生成物…
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">ミューズコンクール直下のフォルダ構成の例</div>
+      <div style="flex:1; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-height:0;">
+        <div data-slot="image" style="flex:1; position:relative; background:#fff; min-height:0;">
+          <img src="../images/00_muse_drive_root.png" alt="ミューズコンクール直下のフォルダ構成の例" style="position:absolute; inset:0; width:100%; height:100%; object-fit:contain;">
+        </div>
+      </div>
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">会場フォルダの例</div>
+      <div style="flex:1; background:repeating-linear-gradient(45deg, #EDEBE7 0 14px, #F6F5F2 14px 28px); border-radius:14px; display:grid; place-items:center;">
+          <div style="font-family:var(--font-mono); font-size:var(--type-small); color:#8B8880; background:rgba(255,255,255,0.9); padding:10px 22px; border-radius:8px;">会場フォルダの例（差し替え予定）</div>
+      </div>
+    </div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">22 / 28</div>
+
+<!-- 23. 第6章とびら -->
+<div class="slide">
+<section data-label="第6章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 6</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">06</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">チェックリスト・問い合わせ</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">作業前後のチェックリスト、問い合わせ時に伝える情報、動画審査の差分をまとめています。</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">作業前・作業後チェックリスト</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:var(--type-small);">問い合わせ情報・動画審査の差分</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.55);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">23 / 28</div>
+
+<!-- 24. 作業前・作業後チェックリスト 1/2 -->
+<div class="slide">
+<section data-label="作業前・作業後チェックリスト（1/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Checklist 1/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">作業前・作業後チェックリスト（1/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">抜粋。年度セットアップ前〜後</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:20px; margin-top:22px; margin-bottom:20px;">
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:10px;">年度セットアップ前（テンプレート層）</div>
+  <div style="display:flex; flex-direction:column; gap:12px;">
+<div style="background:var(--surface); border-radius:12px; padding:16px 26px; display:flex; gap:16px; align-items:center;"><div style="width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:22px; line-height:1.5;"><strong>ミューズコンクール</strong> 直下に <strong>00_テンプレート</strong>・年度作成用 SS 等がある</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:16px 26px; display:flex; gap:16px; align-items:center;"><div style="width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:22px; line-height:1.5;"><strong>00_テンプレート</strong> ＞ <strong>03_審査テンプレート</strong> にテンプレファイルが欠けなくあり、リネームしていない</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:16px 26px; display:flex; gap:16px; align-items:center;"><div style="width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:22px; line-height:1.5;">フォーム紐づけ前に、参加申込フォーム（および動画用等）の質問・選択肢・文言を確認した</div></div>
+  </div>
+</div>
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:10px;">年度セットアップ後</div>
+  <div style="display:flex; flex-direction:column; gap:12px;">
+<div style="background:var(--surface); border-radius:12px; padding:16px 26px; display:flex; gap:16px; align-items:center;"><div style="width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:22px; line-height:1.5;"><strong>ミューズ管理</strong> でフォーム紐づけを実行した</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:16px 26px; display:flex; gap:16px; align-items:center;"><div style="width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:22px; line-height:1.5;"><strong>設定</strong> に <strong>Form回答用URL</strong> がある</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:16px 26px; display:flex; gap:16px; align-items:center;"><div style="width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:22px; line-height:1.5;">Docs 3 点・メール件名を確認した</div></div>
+  </div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">24 / 28</div>
+
+<!-- 25. 作業前・作業後チェックリスト 2/2 -->
+<div class="slide">
+<section data-label="作業前・作業後チェックリスト（2/2）" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Checklist 2/2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">作業前・作業後チェックリスト（2/2）</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">抜粋。会場セットアップ後〜動画審査後</p>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:18px; margin-top:22px; margin-bottom:20px;">
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:8px;">会場セットアップ後（各会場）</div>
+  <div style="display:flex; flex-direction:column; gap:10px;">
+<div style="background:var(--surface); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center;"><div style="width:32px; height:32px; border-radius:50%; background:var(--green); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;">IMPORTRANGE 許可済み（<strong>01_参加者一覧</strong> にデータ）</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center;"><div style="width:32px; height:32px; border-radius:50%; background:var(--green); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;"><strong>00_設定</strong> の開催日・時刻</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center;"><div style="width:32px; height:32px; border-radius:50%; background:var(--green); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;"><strong>04_表示順マスタ</strong> E 列</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center;"><div style="width:32px; height:32px; border-radius:50%; background:var(--green); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;"><strong>02_審査員一覧</strong> 確認</div></div>
+  </div>
+</div>
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:8px;">書類生成後</div>
+  <div style="display:flex; flex-direction:column; gap:10px;">
+<div style="background:var(--surface); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center;"><div style="width:32px; height:32px; border-radius:50%; background:var(--green); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;">タイムテーブル警告なし（会場審査）</div></div>
+<div style="background:var(--surface); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center;"><div style="width:32px; height:32px; border-radius:50%; background:var(--green); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;">名簿・日程表・採点用紙・採点表が揃った</div></div>
+  </div>
+</div>
+<div>
+  <div style="font-size:var(--type-h3); font-weight:900; margin-bottom:8px;">動画審査後</div>
+  <div style="display:flex; flex-direction:column; gap:10px;">
+<div style="background:var(--brand-soft); border-radius:12px; padding:14px 26px; display:flex; gap:16px; align-items:center; border:2px solid var(--brand-deep);"><div style="width:32px; height:32px; border-radius:50%; background:var(--brand); color:#fff; font-size:18px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div><div style="font-size:21px; line-height:1.5;">送付状の<strong>賞名</strong>を手修正した</div></div>
+  </div>
+</div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">25 / 28</div>
+
+<!-- 26. 問い合わせ時に伝える情報 -->
+<div class="slide">
+<section data-label="問い合わせ時に伝える情報" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Contact Info</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">問い合わせ時に伝える情報</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">開発担当への連絡時は、この10項目をまとめて伝える。</p>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:20px 40px; margin-top:24px; margin-bottom:20px; align-content:center;">
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">1</div><div style="font-size:24px;">発生日時</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">2</div><div style="font-size:24px;">ファイル名と URL</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">3</div><div style="font-size:24px;">実行したメニュー（例：会場審査＞日程｜タイムスケジュール下書き生成）</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">4</div><div style="font-size:24px;">エラーメッセージ全文（スクショ可）</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">5</div><div style="font-size:24px;">開いていたシート名</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">6</div><div style="font-size:24px;">直前の操作</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">7</div><div style="font-size:24px;">再現するか</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">8</div><div style="font-size:24px;">全会場か特定会場か</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">9</div><div style="font-size:24px;"><strong>00_設定</strong> のスクショ（秘匿に注意）</div></div>
+<div style="display:flex; gap:18px; align-items:center;"><div style="width:42px; height:42px; border-radius:50%; background:var(--brand); color:#fff; font-size:22px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">10</div><div style="font-size:24px;"><strong>01_参加者一覧</strong> が空かどうか</div></div>
+  </div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line);">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">26 / 28</div>
+
+<!-- 27. 動画審査の差分＋補足 -->
+<div class="slide">
+<section data-label="動画審査の差分・補足" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Video Diff / Notes</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">動画審査の差分（会場審査との比較）</h2>
+  </div>
+  <div style="margin-top:20px;">
+<div style="display:grid; grid-template-columns:1.2fr 1.8fr 2.2fr; gap:24px; padding:12px 0; font-size:20px; font-weight:700; color:var(--ink-soft); border-bottom:2px solid var(--ink);"><div>項目</div><div>会場審査</div><div>動画審査</div></div>
+<div style="display:grid; grid-template-columns:1.2fr 1.8fr 2.2fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px; font-weight:700;">メニュー</div><div style="font-size:22px;">会場審査</div><div style="font-size:22px;">動画審査</div></div>
+<div style="display:grid; grid-template-columns:1.2fr 1.8fr 2.2fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px; font-weight:700;">タイムテーブル</div><div style="font-size:22px;">必要</div><div style="font-size:22px;">通常不要</div></div>
+<div style="display:grid; grid-template-columns:1.2fr 1.8fr 2.2fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px; font-weight:700;">日程表</div><div style="font-size:22px;">生成する</div><div style="font-size:22px;">不要</div></div>
+<div style="display:grid; grid-template-columns:1.2fr 1.8fr 2.2fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px; font-weight:700;">送付状</div><div style="font-size:22px;">なし</div><div style="font-size:22px;">指導者宛送付状を生成 あり（賞名要手修正）</div></div>
+<div style="display:grid; grid-template-columns:1.2fr 1.8fr 2.2fr; gap:24px; align-items:center; padding:13px 0; border-bottom:1px solid var(--line);"><div style="font-size:22px; font-weight:700;">採点用紙・賞状・採点表</div><div style="font-size:22px;">通常の命名</div><div style="font-size:22px;">ファイル名に「動画」が付く命名あり（同上）</div></div>
+  </div>
+<div style="background:var(--chip); border-radius:14px; padding:22px 32px; font-size:var(--type-small); line-height:1.7; margin-top:26px;"><strong>補足（設計の深い部分）</strong>　内部処理の依存関係・GAS プロジェクト対応・ブラックボックス化している箇所は 全体把握メモ.md に記載しています。運用担当者が困る内容は 02_実作業マニュアル.md と本資料に集約済みです。</div>
+<div style="display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line); margin-top:24px;">
+  <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft);">参照資料</div>
+</div>
+</section>
+</div>
+<div class="slide-no">27 / 28</div>
+
+<!-- 28. 裏表紙 -->
+<div class="slide">
+<section data-label="裏表紙" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Support</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; text-align:center;">
+    <h2 style="margin:0; font-family:var(--font-display); font-size:60px; font-weight:900; letter-spacing:0.04em;">参照資料は以上です。</h2>
+    <p style="margin:26px auto 0; max-width:1000px; font-size:var(--type-body); line-height:1.8; color:rgba(255,255,255,0.72);">実作業の手順そのものは 02_実作業マニュアル.md を、内部設計の詳細は 全体把握メモ.md をご覧ください。ご不明な点や画面の異常があった場合は、無理に操作を進めず、開発担当までご連絡ください。</p>
+    <div style="display:flex; justify-content:center; gap:24px; margin-top:48px;">
+      <div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:14px 40px; font-size:var(--type-body);">開発担当：【電話番号を記入】</div>
+      <div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:14px 40px; font-size:var(--type-body);">【対応可能な時間帯を記入】</div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.2); padding-top:28px;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:rgba(255,255,255,0.7);">ミューズ音楽コンクール運営事務局</div>
+    <div style="font-size:var(--type-small); color:rgba(255,255,255,0.55);">参照資料｜ 最終更新 2026年4月6日（v2.1）</div>
+  </div>
+</section>
+</div>
+<div class="slide-no">28 / 28</div>
+
+</div>
+<script>
+  function fitSlides() {
+    document.querySelectorAll('.slide').forEach(function (wrap) {
+      var scale = wrap.clientWidth / 1920;
+      wrap.style.height = (1080 * scale) + 'px';
+      wrap.firstElementChild.style.transform = 'scale(' + scale + ')';
+    });
+  }
+  window.addEventListener('resize', fitSlides);
+  document.addEventListener('DOMContentLoaded', fitSlides);
+  fitSlides();
+</script>
+</body>
+</html>

@@ -1,1 +1,9 @@
 .DS_Store
+
+# clasp の push 用作業コピー。ローカル本体（04_GAS_VenuePack）だけを管理する
+04_GAS_VenuePack_接続先別/
+
+# push 前後の照合・バックアップ用の一時フォルダ
+_backup_*/
+_verify_*/
+_verify2_*/

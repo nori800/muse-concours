@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>当日の採点・賞状作成 手順書</title>
+<style>
+  :root {
+    --bg: #F2F1ED; --surface: #FFFFFF; --ink: #1A1A2E; --ink-soft: #66667A;
+    --line: #E2E0DA; --brand: #FF5C3A; --brand-soft: #FBEAE4; --brand-deep: #C23A1F;
+    --green: #00C9A7; --green-soft: #E2F7F0; --green-deep: #00775F;
+    --blue: #4A9FFF; --blue-soft: #E8F1FF; --blue-deep: #2B6FD4;
+    --yellow: #FFD166; --yellow-soft: #FFF4D9; --yellow-deep: #9A6E00;
+    --chip: #F1F0EC;
+    --font-sans: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    --font-display: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    --font-mono: 'IBM Plex Mono', 'SF Mono', Menlo, 'Noto Sans JP', monospace;
+    --type-display: 116px; --type-title: 54px; --type-h2: 40px;
+    --type-h3: 30px; --type-body: 27px; --type-small: 24px;
+    --pad-x: 100px; --pad-top: 72px; --pad-bottom: 56px;
+    --gap: 28px; --radius: 18px;
+    --footer-display: none;
+  }
+  html, body { margin: 0; padding: 0; background: #11111F; }
+  .deck { display: flex; flex-direction: column; align-items: center; gap: 36px; padding: 48px 24px 72px; }
+  .deck-header { color: rgba(255,255,255,0.85); font-family: var(--font-sans); text-align: center; max-width: 900px; }
+  .deck-header h1 { font-size: 22px; margin: 0 0 6px; font-weight: 700; }
+  .deck-header p { font-size: 14px; margin: 0; color: rgba(255,255,255,0.5); line-height: 1.7; }
+  .slide { position: relative; width: 100%; max-width: 1500px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
+  .slide > section { width: 1920px; height: 1080px; position: absolute; top: 0; left: 0; transform-origin: top left; }
+  .slide-no { color: rgba(255,255,255,0.35); font-family: var(--font-mono); font-size: 13px; align-self: flex-end; max-width: 1500px; width: 100%; text-align: right; margin: -26px 0 0; }
+  .photo-box { flex:1; position:relative; background:#fff; min-height:0; border:2px dashed #C9C6BC; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .photo-box span { font-size:22px; color:var(--ink-soft); line-height:1.6; text-align:center; }
+  .op { display:flex; gap:20px; align-items:flex-start; }
+  .op-no { width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-size:25px; font-weight:700; display:grid; place-items:center; flex-shrink:0; }
+  .op-text { font-size:var(--type-body); line-height:1.6; padding-top:2px; }
+  .note { background:var(--brand-soft); border-radius:14px; padding:22px 30px; font-size:var(--type-small); line-height:1.7; }
+  .note-label { color:var(--brand-deep); }
+  .path-chip { display:flex; align-items:center; gap:14px; margin-top:22px; }
+  .chip { background:var(--chip); border-radius:8px; padding:6px 20px; font-size:var(--type-small); font-weight:500; }
+  .sep { font-size:var(--type-small); color:#B0ACA3; }
+  .footer { display:var(--footer-display); align-items:center; justify-content:space-between; padding-top:22px; border-top:1px solid var(--line); }
+  .footer-l { font-size:var(--type-small); font-weight:700; letter-spacing:0.06em; color:var(--ink-soft); }
+  .footer-r { font-size:var(--type-small); color:var(--ink-soft); }
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { background: #fff; width: 1920px; }
+    .deck { padding: 0; gap: 0; display: block; width: 1920px; }
+    .deck-header, .slide-no { display: none; }
+    .slide {
+      max-width: none; box-shadow: none; border-radius: 0;
+      width: 1920px !important; height: 1080px !important;
+      margin: 0; overflow: hidden;
+      page-break-after: always; break-after: page;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+    .slide:last-of-type { page-break-after: auto; break-after: auto; }
+    .slide > section {
+      transform: none !important;
+      position: absolute; top: 0; left: 0;
+    }
+  }
+</style>
+<div class="deck">
+<div class="deck-header"><h1>当日の採点・賞状作成　操作手順書</h1><p>印刷すると1ページ1枚で出力されます。上から順に読んでください。</p></div>
+
+<!-- 1: 表紙 -->
+<div class="slide">
+<section data-label="表紙" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:64px 90px 56px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:28px;">
+    <div style="font-size:var(--type-small); font-weight:700; letter-spacing:0.08em; color:var(--ink-soft);">ミューズ音楽コンクール運営事務局</div>
+    <div style="width:1px; height:22px; background:var(--line);"></div>
+    <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.08em;">運営スタッフ用の手順書</div>
+  </div>
+  <div style="margin:auto 0; text-align:center;">
+    <h1 style="margin:0; font-family:var(--font-display); font-size:100px; font-weight:900; letter-spacing:0.02em; line-height:1.15;">当日の採点・賞状作成</h1>
+    <div style="margin-top:4px; font-family:var(--font-display); font-size:84px; font-weight:900; color:var(--brand); letter-spacing:0.06em;">操作手順書</div>
+    <p style="margin:40px auto 0; max-width:1150px; font-size:var(--type-body); line-height:1.8; color:var(--ink-soft);">点数を採点表に入れてから、賞状を印刷するまでの手順です。</p>
+    <div style="display:flex; justify-content:center; gap:20px; margin-top:44px;">
+      <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:500; padding:10px 34px; border-radius:999px;">はじめての方向け</div>
+      <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:500; padding:10px 34px; border-radius:999px;">通し番号1〜16</div>
+      <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:500; padding:10px 34px; border-radius:999px;">会場審査の当日用</div>
+      <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:500; padding:10px 34px; border-radius:999px;">困ったときのページ付き</div>
+    </div>
+  </div>
+  <div style="border-top:2px solid var(--brand); padding-top:30px; display:grid; grid-template-columns:repeat(4, 1fr); gap:24px;">
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">使うもの</div><div style="font-size:26px; font-weight:700;">採点表とプリンター</div></div>
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">対象者</div><div style="font-size:26px; font-weight:700;">会場の運営担当者</div></div>
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">最終更新</div><div style="font-size:26px; font-weight:700;">2026年8月</div></div>
+    <div style="display:flex; flex-direction:column; gap:6px;"><div style="font-size:var(--type-small); color:var(--ink-soft);">この本の使い方</div><div style="font-size:26px; font-weight:700;">次のページから</div></div>
+  </div>
+</section>
+</div>
+<div class="slide-no">1 / 27</div>
+
+<!-- 2: 本書の使い方 -->
+<div class="slide">
+<section data-label="本書の使い方" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Guide</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:baseline; gap:32px; margin-top:18px;">
+    <h2 style="margin:0; font-size:44px; font-weight:900;">この本の使い方</h2>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:repeat(2, 1fr); grid-template-rows:1fr 1fr; gap:var(--gap); margin-top:40px; margin-bottom:32px;">
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; gap:14px; justify-content:center;">
+  <div style="width:52px; height:52px; border-radius:50%; background:var(--brand); color:#fff; font-size:28px; font-weight:700; display:grid; place-items:center;">1</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">上から順に読みます</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">1枚に1つの操作だけが書いてあります。</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; gap:14px; justify-content:center;">
+  <div style="width:52px; height:52px; border-radius:50%; background:var(--brand); color:#fff; font-size:28px; font-weight:700; display:grid; place-items:center;">2</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">番号の順に押します</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">番号のとおりに、そのまま押します。</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; gap:14px; justify-content:center;">
+  <div style="width:52px; height:52px; border-radius:50%; background:var(--ink); color:#fff; font-size:28px; font-weight:700; display:grid; place-items:center;">3</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">分からないとき</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">最後の「困ったとき」のページを見ます。</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:36px; display:flex; flex-direction:column; gap:14px; justify-content:center;">
+  <div style="width:52px; height:52px; border-radius:50%; background:var(--ink); color:#fff; font-size:28px; font-weight:700; display:grid; place-items:center;">4</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">担当が分かれるとき</div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">章の扉のページに、担当が書いてあります。採点係は第2章まで、賞状係は第3章から読めば足ります。</div>
+</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">2 / 27</div>
+
+<!-- 3: 目次 -->
+<div class="slide">
+<section data-label="目次" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Contents</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:baseline; gap:32px; margin-top:18px;">
+    <h2 style="margin:0; font-size:44px; font-weight:900;">本書の構成</h2>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:1fr 1fr; gap:var(--gap); margin-top:40px; margin-bottom:32px;">
+<div style="background:var(--surface); border-radius:var(--radius); padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第1章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">前日までの準備</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">ステップ1〜5<br>印刷物と賞状の紙</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第2章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">採点と賞の決定</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">ステップ6〜11<br>採点係の担当</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;">
+  <div style="background:var(--brand); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">第3章</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">発表と賞状の印刷</div>
+  <div style="width:52px; height:4px; background:var(--brand);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">ステップ12〜16<br>賞状係の担当</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;">
+  <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">用語</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">基本用語の確認</div>
+  <div style="width:52px; height:4px; background:var(--ink);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">「タブ」「プルダウン」の言葉の説明</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;">
+  <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">確認</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">終了前チェックリスト</div>
+  <div style="width:52px; height:4px; background:var(--ink);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">会場を出る前に見る項目</div>
+</div>
+<div style="background:var(--surface); border-radius:var(--radius); padding:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;">
+  <div style="background:var(--ink); color:#fff; font-size:var(--type-small); font-weight:700; padding:6px 28px; border-radius:999px;">FAQ</div>
+  <div style="font-size:var(--type-h3); font-weight:900;">困ったときの対処</div>
+  <div style="width:52px; height:4px; background:var(--ink);"></div>
+  <div style="font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">早見表と、よくある質問</div>
+</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">3 / 27</div>
+
+<!-- 4: 基本用語 -->
+<div class="slide">
+<section data-label="基本用語" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">用語</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">基本用語の確認</h2>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; margin-top:24px; margin-bottom:20px;">
+    <div style="background:var(--surface); border-radius:var(--radius); padding:14px 44px 18px;">
+      <div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; padding:14px 0 10px; border-bottom:2px solid var(--ink);">
+        <div style="font-size:var(--type-small); font-weight:700; color:var(--ink-soft); letter-spacing:0.06em;">用語</div>
+        <div style="font-size:var(--type-small); font-weight:700; color:var(--ink-soft); letter-spacing:0.06em;">意味</div>
+      </div>
+<div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; align-items:center; padding:15px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:26px; font-weight:700;">ダブルクリック</div>
+  <div style="font-size:22px; line-height:1.5;">マウスの左ボタンを<strong>素早く2回</strong>押す操作です。</div>
+</div>
+<div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; align-items:center; padding:15px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:26px; font-weight:700;">タブ</div>
+  <div style="font-size:22px; line-height:1.5;">画面の下や上に並ぶ、切り替え用の見出しです。</div>
+</div>
+<div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; align-items:center; padding:15px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:26px; font-weight:700;">メニュー</div>
+  <div style="font-size:22px; line-height:1.5;">画面の上にある「ファイル」や「表示」の項目の並びです。</div>
+</div>
+<div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; align-items:center; padding:15px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:26px; font-weight:700;">プルダウン</div>
+  <div style="font-size:22px; line-height:1.5;">マスを押すと出てくる、選ぶ一覧です。文字は打ちません。</div>
+</div>
+<div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; align-items:center; padding:15px 0; border-bottom:1px solid var(--line);">
+  <div style="font-size:26px; font-weight:700;">確認の窓</div>
+  <div style="font-size:22px; line-height:1.5;">画面の真ん中に出る、ボタン付きの小さい窓です。</div>
+</div>
+<div style="display:grid; grid-template-columns:1.1fr 1.9fr; gap:24px; align-items:center; padding:15px 0;">
+  <div style="font-size:26px; font-weight:700;">ドライブ</div>
+  <div style="font-size:22px; line-height:1.5;">ファイルが並ぶ画面です。ここから採点表や賞状の書類を開きます。</div>
+</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">4 / 27</div>
+
+<!-- 5: 全体の流れ -->
+<div class="slide">
+<section data-label="全体フロー" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Overview</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px;">全体の流れ</h2>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:18px; margin-top:20px; justify-content:center;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="width:180px; font-size:var(--type-small); font-weight:700; color:var(--ink-soft);">前日まで</div>
+      <div style="flex:1; display:flex; gap:14px;">
+<div style="flex:1; background:var(--surface); border-radius:14px; padding:20px; text-align:center;"><div style="font-size:22px; color:var(--ink-soft);">ステップ1〜2</div><div style="font-size:24px; font-weight:700; margin-top:6px;">印刷物と賞状の紙を準備</div></div>
+<div style="font-size:32px; color:#C6C2B9; display:flex; align-items:center;">→</div>
+<div style="flex:1; background:var(--surface); border-radius:14px; padding:20px; text-align:center;"><div style="font-size:22px; color:var(--ink-soft);">ステップ3〜5</div><div style="font-size:24px; font-weight:700; margin-top:6px;">試し刷りをして本刷り</div></div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="width:180px; font-size:var(--type-small); font-weight:700; color:var(--ink-soft);">当日・採点</div>
+      <div style="flex:1; display:flex; gap:14px;">
+<div style="flex:1; background:var(--surface); border-radius:14px; padding:20px; text-align:center;"><div style="font-size:22px; color:var(--ink-soft);">ステップ6〜9</div><div style="font-size:24px; font-weight:700; margin-top:6px;">点数を入力して印刷</div></div>
+<div style="font-size:32px; color:#C6C2B9; display:flex; align-items:center;">→</div>
+<div style="flex:1; background:var(--surface); border-radius:14px; padding:20px; text-align:center;"><div style="font-size:22px; color:var(--ink-soft);">ステップ10〜11</div><div style="font-size:24px; font-weight:700; margin-top:6px;">確定賞を入れて確認</div></div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="width:180px; font-size:var(--type-small); font-weight:700; color:var(--ink-soft);">当日・発表</div>
+      <div style="flex:1; display:flex; gap:14px;">
+<div style="flex:1; background:var(--green-soft); border-radius:14px; padding:20px; text-align:center;"><div style="font-size:22px; color:var(--green-deep);">ステップ12〜14</div><div style="font-size:24px; font-weight:700; margin-top:6px;">①②③のメニューを押す</div></div>
+<div style="font-size:32px; color:#C6C2B9; display:flex; align-items:center;">→</div>
+<div style="flex:1; background:var(--green-soft); border-radius:14px; padding:20px; text-align:center;"><div style="font-size:22px; color:var(--green-deep);">ステップ15〜16</div><div style="font-size:24px; font-weight:700; margin-top:6px;">賞状を重ねて印刷・確認</div></div>
+      </div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">5 / 27</div>
+
+<!-- 6: Chapter1 とびら -->
+<div class="slide">
+<section data-label="第1章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 1</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">01</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">前日までの準備</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">ここからの担当：会場の運営担当者（前日までに終えます）</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ1　印刷物を準備する</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ2　賞状の紙を作る</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ3　試し刷りをする</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ4　賞状を人数分印刷する</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ5　賞名だけの紙を用意する</div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+<div class="slide-no">6 / 27</div>
+
+<!-- 7: ステップ1 -->
+<div class="slide">
+<section data-label="ステップ1" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 1</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ1　印刷物を準備する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">パソコンは使いません</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:24px; margin-top:24px; margin-bottom:32px; max-width:1180px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">「10_日程表」という名前の紙を印刷します。→ 1枚できます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">「20_参加者受付名簿」という名前の紙を印刷します。→ 1枚できます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">「21_参加者名簿」という名前の紙を印刷します。→ 1枚できます。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">「30_審査員用採点用紙」を審査員の人数分印刷します。→ 人数分の紙ができます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>名簿の氏名に、あらかじめ目を通しておきます。印刷した紙は、名簿・採点用紙の順に重ねて並べておきます。</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">7 / 27</div>
+
+<!-- 8: ステップ2 -->
+<div class="slide">
+<section data-label="ステップ2" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 1</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ2　賞状の紙を作る</h2>
+  </div>
+  <div class="path-chip">
+    <div class="chip">00_運営管理シート</div><div class="sep">›</div>
+    <div class="chip">メニュー「会場審査」</div><div class="sep">›</div>
+    <div class="chip">「賞状｜【事前】賞状を生成」</div>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <img src="../images/40_menu_kaijyo_all.jpg" alt="会場審査メニューを開いた状態" style="width:100%; border-radius:14px; border:1px solid var(--line); object-fit:contain;">
+      <div style="font-size:20px; color:var(--ink-soft); line-height:1.5;">「会場審査」メニューです。「【事前】賞状を生成」を押します。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">「00_運営管理シート」という名前のファイルを開きます。→ 画面が開きます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">上のメニューの「会場審査」をクリックします。→ 一覧が出ます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">「賞状｜【事前】賞状を生成（演奏順・賞名なし）」を押します。→ 少し待ちます。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">確認の窓が出たら「OK」を押します。→ 賞名が空欄の賞状ができます。</div></div>
+      </div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">8 / 27</div>
+
+<!-- 9: ステップ3 -->
+<div class="slide">
+<section data-label="ステップ3" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 1</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ3　試し刷りをする</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">ズレを当日より前に見つけます。</p>
+  </div>
+  <div class="path-chip"><div class="chip">プリンター</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:24px; margin-top:24px; margin-bottom:32px; max-width:1180px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:16px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">ステップ2の賞状を、1枚だけ試し刷りします。→ 賞名が空欄の紙が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">「18_表彰状」という名前の紙を1枚用意します。→ 賞名入りの見本が来ます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">2枚の紙を、氏名の位置が合うように重ねます。→ 1枚に見えます。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">重ねたまま、蛍光灯や窓の光にかざします。→ 下の文字が透けて見えます。</div></div>
+<div class="op"><div class="op-no">5</div><div class="op-text">賞名の枠と、賞状の空欄の位置を見比べます。→ ズレの有無が分かります。</div></div>
+      </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">9 / 27</div>
+
+<!-- 10: ステップ4 -->
+<div class="slide">
+<section data-label="ステップ4" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 1</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ4　賞状を人数分印刷する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">プリンター</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:24px; margin-top:24px; margin-bottom:32px; max-width:1180px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">ズレがないことを確認します。→ 次に進めます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">ステップ2の賞状を、演奏順に全員分印刷します。→ 賞名が空欄の紙が人数分できます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">刷った紙を演奏順に重ねてそろえます。→ 束が1つにまとまります。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">枚数が参加人数と合っているか数えます。→ 過不足が分かります。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>賞名の欄は当日まで空欄のままにします。</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">10 / 27</div>
+
+<!-- 11: ステップ5 -->
+<div class="slide">
+<section data-label="ステップ5" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 1</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ5　賞名だけの紙を用意する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">ドライブ</div><div class="sep">›</div><div class="chip">「02_表彰状_賞名のみ」</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:24px; margin-top:24px; margin-bottom:32px; max-width:1180px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">「02_表彰状_賞名のみ」という名前のファイルを開きます。→ 5ページの紙面が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">金・銀・銅・奨励・敢闘の5ページがあるか確認します。→ 過不足が分かります。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>この紙は、今は印刷しません。当日の重ね刷りで使います。</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">11 / 27</div>
+
+<!-- 12: Chapter2 とびら -->
+<div class="slide">
+<section data-label="第2章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 2</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">02</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">採点と賞の決定</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">ここからの担当：採点係</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ6　採点表を開く</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ7〜8　点数の入力と確認</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ9〜11　賞の決定</div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+<div class="slide-no">12 / 27</div>
+
+<!-- 13: ステップ6 -->
+<div class="slide">
+<section data-label="ステップ6" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ6　採点表を開く</h2>
+  </div>
+  <div class="path-chip"><div class="chip">ドライブ</div><div class="sep">›</div><div class="chip">会場名のフォルダ</div><div class="sep">›</div><div class="chip">「50_採点表」（コース名）</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:24px; margin-top:24px; margin-bottom:32px; max-width:1180px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">ドライブで会場名のフォルダを開きます。→ ファイルの一覧が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">「50_採点表」という名前のファイルをダブルクリックします。→ 採点表が開きます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>「50_採点表」はコースの数だけあります。コース名まで見て選びます。</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">13 / 27</div>
+
+<!-- 14: ステップ7 -->
+<div class="slide">
+<section data-label="ステップ7" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ7　点数を入力する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">「点数入力」タブ</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <div style="flex:1; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-height:0;">
+        <div style="display:flex; align-items:center; gap:8px; padding:14px 20px; border-bottom:1px solid var(--line);">
+          <div style="width:13px; height:13px; border-radius:50%; background:#FF5F57;"></div>
+          <div style="width:13px; height:13px; border-radius:50%; background:#FEBC2E;"></div>
+          <div style="width:13px; height:13px; border-radius:50%; background:#28C840;"></div>
+          <div style="flex:1; display:flex; align-items:center; background:var(--chip); border-radius:8px; margin-left:12px; padding:4px 18px; font-family:var(--font-mono); font-size:22px; color:var(--ink-soft);">50_採点表（点数入力タブ）</div>
+        </div>
+        <div style="flex:1; overflow:hidden;">
+          <img src="../images/29_scoring_table_input.png" alt="点数入力タブ" style="width:100%; height:100%; object-fit:contain; object-position:top;">
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">画面下の「点数入力」タブをクリックします。→ 点数入力の画面が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">審査員ごとの列に、採点用紙の点数を入力します。→ マスに数字が入ります。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">1名分ごとに、用紙と画面の点数を見比べます。→ 入力ミスに気づけます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>保存ボタンはありません。入力すると自動で保存されます。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">14 / 27</div>
+
+<!-- 15: ステップ8 -->
+<div class="slide">
+<section data-label="ステップ8" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ8　順位順で確認する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">「順位順」タブ</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <div style="flex:1; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-height:0;">
+        <div style="display:flex; align-items:center; gap:8px; padding:14px 20px; border-bottom:1px solid var(--line);">
+          <div style="width:13px; height:13px; border-radius:50%; background:#FF5F57;"></div>
+          <div style="width:13px; height:13px; border-radius:50%; background:#FEBC2E;"></div>
+          <div style="width:13px; height:13px; border-radius:50%; background:#28C840;"></div>
+          <div style="flex:1; display:flex; align-items:center; background:var(--chip); border-radius:8px; margin-left:12px; padding:4px 18px; font-family:var(--font-mono); font-size:22px; color:var(--ink-soft);">50_採点表（順位順タブ）</div>
+        </div>
+        <div style="flex:1; overflow:hidden;">
+          <img src="../images/41_rank_sheet_final_award.jpg" alt="順位順タブ" style="width:100%; height:100%; object-fit:contain; object-position:top;">
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">画面下の「順位順」タブをクリックします。→ 順位の一覧が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">順位に違和感がないか見ます。→ 入力ミスに気づけます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>順位が変なときは「点数入力」に戻り、数字を確認します。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">15 / 27</div>
+
+<!-- 16: ステップ9 -->
+<div class="slide">
+<section data-label="ステップ9" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ9　順位順を印刷する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">プリンター</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <img src="../images/41_rank_sheet_final_award.jpg" alt="順位順タブと賞（紙面用・参照）列" style="width:100%; border-radius:14px; border:1px solid var(--line); object-fit:contain;">
+      <div style="font-size:20px; color:var(--ink-soft); line-height:1.5;">グレーの列が「賞（紙面用・参照）」です。丸をつける目安になります。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">「順位順」タブを印刷します。→ 紙が1枚出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">印刷した紙を審査員に渡します。→ 審査員が丸をつけます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">丸をつけ終わった紙を受け取ります。→ 次のステップに進めます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>グレーの列は紙に丸をつけるためのものです。パソコンでは触りません。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">16 / 27</div>
+
+<!-- 17: ステップ10 -->
+<div class="slide">
+<section data-label="ステップ10" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ10　確定賞を入れる</h2>
+  </div>
+  <div class="path-chip"><div class="chip">「順位順」タブ</div><div class="sep">›</div><div class="chip">いちばん右「確定賞」列</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <img src="../images/42_final_award_pulldown.jpg" alt="確定賞のプルダウンを開いた状態" style="width:100%; border-radius:14px; border:1px solid var(--line); object-fit:contain;">
+      <div style="font-size:20px; color:var(--ink-soft); line-height:1.5;">※この写真は古いため「該当なし」が写っていません。実際はいちばん下にあります。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">いちばん右の「確定賞」のマスをクリックします。→ プルダウンが出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">丸がついた紙を見て、同じ賞をプルダウンから選びます。→ マスに賞名が入ります。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">受賞がない人は「該当なし」を選びます。→ マスが薄い紫になります。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">これを全員分くり返します。→ 薄い赤のマスが減っていきます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>「確定賞 未入力◯件」は空欄だけを数えます。「該当なし」は数に入りません。0件になれば全員分の入力が終わっています。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">17 / 27</div>
+
+<!-- 18: ステップ11 -->
+<div class="slide">
+<section data-label="ステップ11" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 2</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ11　全コース分を確認する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">ドライブ</div><div class="sep">›</div><div class="chip">会場名のフォルダ</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <div style="flex:1; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-height:0;">
+        <div style="display:flex; align-items:center; gap:8px; padding:14px 20px; border-bottom:1px solid var(--line);">
+          <div style="width:13px; height:13px; border-radius:50%; background:#FF5F57;"></div>
+          <div style="width:13px; height:13px; border-radius:50%; background:#FEBC2E;"></div>
+          <div style="width:13px; height:13px; border-radius:50%; background:#28C840;"></div>
+          <div style="flex:1; display:flex; align-items:center; background:var(--chip); border-radius:8px; margin-left:12px; padding:4px 18px; font-family:var(--font-mono); font-size:22px; color:var(--ink-soft);">ドライブ（会場フォルダ）</div>
+        </div>
+        <div style="flex:1; overflow:hidden;">
+          <div style="display:flex; align-items:center; justify-content:center; height:100%; padding:24px; font-size:26px; line-height:1.9; color:var(--ink-soft);">会場フォルダを開くと「50_採点表」で始まるファイルが並びます。<br>コースの数だけあります。</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">会場フォルダにある「50_採点表」を、コースの数だけ開きます。→ 各コースが確認できます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">「順位順」タブの「確定賞 未入力◯件」を見ます。→ 賞がある人の入力もれが分かります。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>全コース分の確認が終わるまで、次の章には進みません。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">18 / 27</div>
+
+<!-- 19: Chapter3 とびら -->
+<div class="slide">
+<section data-label="第3章とびら" style="box-sizing:border-box; background:var(--ink); color:#fff; font-family:var(--font-sans); padding:90px 120px 70px; display:flex; flex-direction:column;">
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.12em;">Chapter 3</div>
+    <div style="width:64px; height:3px; background:var(--brand);"></div>
+  </div>
+  <div style="margin:auto 0; display:flex; align-items:flex-end; gap:64px;">
+    <div style="font-family:var(--font-display); font-size:230px; font-weight:900; line-height:0.85; color:var(--brand);">03</div>
+    <div style="padding-bottom:12px;">
+      <h2 style="margin:0; font-size:74px; font-weight:900; letter-spacing:0.04em;">発表と賞状の印刷</h2>
+      <p style="margin:22px 0 0; font-size:var(--type-body); line-height:1.7; color:rgba(255,255,255,0.72);">ここからの担当：賞状係</p>
+      <div style="display:flex; gap:16px; margin-top:32px; flex-wrap:wrap;">
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ12〜14　①②③のメニュー</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ15　賞状の重ね刷り</div>
+<div style="border:1px solid rgba(255,255,255,0.4); border-radius:999px; padding:10px 28px; font-size:22px;">ステップ16　賞状の確認</div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+<div class="slide-no">19 / 27</div>
+
+<!-- 20: ステップ12 -->
+<div class="slide">
+<section data-label="ステップ12" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 3</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ12　【当日①】を押す</h2>
+  </div>
+  <div class="path-chip"><div class="chip">メニュー「会場審査」</div><div class="sep">›</div><div class="chip">「賞状｜【当日①】表彰状データを更新」</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <img src="../images/40_menu_kaijyo_all.jpg" alt="会場審査メニューを開いた状態" style="width:100%; border-radius:14px; border:1px solid var(--line); object-fit:contain;">
+      <div style="font-size:20px; color:var(--ink-soft); line-height:1.5;">同じ「会場審査」メニューです。「【当日①】表彰状データを更新」を押します。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">全コースの確定賞が入っているか、もう一度見ます。→ 入力もれがないか分かります。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">メニュー「会場審査」の「賞状｜【当日①】表彰状データを更新」を押します。→ 少し待ちます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">確認の窓が出たら「OK」を押します。→ 「完了」の窓が出ます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>この確認の窓のボタンは「OK」のみです。「はい」ではありません。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">20 / 27</div>
+
+<!-- 21: ステップ13 -->
+<div class="slide">
+<section data-label="ステップ13" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 3</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ13　【当日②】を押す</h2>
+  </div>
+  <div class="path-chip"><div class="chip">メニュー「会場審査」</div><div class="sep">›</div><div class="chip">「受賞発表｜【当日②】読み上げ用の紙を作成」</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <img src="../images/43_award_reading_sheet.jpg" alt="読み上げ用の紙の実物" style="width:100%; border-radius:14px; border:1px solid var(--line); object-fit:contain;">
+      <div style="font-size:20px; color:var(--ink-soft); line-height:1.5;">コース→賞→演奏番号と氏名の順に並んでいます。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">メニュー「会場審査」の「受賞発表｜【当日②】読み上げ用の紙を作成」を押します。→ 確認の窓が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">「確認：表彰状データを更新してから作成しますか？」で「いいえ」を押します。→ 少し待ちます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">できた紙を印刷します。→ 読み上げ用の紙が出ます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>ステップ12の直後なら「いいえ」を選びます。この窓のボタンは、はい・いいえ・キャンセルの3つです。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">21 / 27</div>
+
+<!-- 22: ステップ14 -->
+<div class="slide">
+<section data-label="ステップ14" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 3</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ14　【当日③】を押す</h2>
+  </div>
+  <div class="path-chip"><div class="chip">メニュー「会場審査」</div><div class="sep">›</div><div class="chip">「受賞発表｜【当日③】受賞者一覧を作成」</div></div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:52px; margin-top:24px; margin-bottom:32px; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0;">
+      <div style="font-size:var(--type-small); color:var(--ink-soft); letter-spacing:0.06em;">写真</div>
+      <img src="../images/44_award_list_sheet.jpg" alt="受賞者一覧の実物" style="width:100%; border-radius:14px; border:1px solid var(--line); object-fit:contain;">
+      <div style="font-size:20px; color:var(--ink-soft); line-height:1.5;">演奏番号・氏名・部門・コース・賞の5列です。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">メニュー「会場審査」の「受賞発表｜【当日③】受賞者一覧を作成」を押します。→ 確認の窓が出ます。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">「確認：表彰状データを更新してから作成しますか？」で「いいえ」を押します。→ 少し待ちます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">できた一覧を印刷します。→ 受賞者一覧の紙が出ます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>演奏順が分からない人がいると、要確認の表示が出ます。その人も受賞は取り消されません。</div>
+    </div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">22 / 27</div>
+
+<!-- 23: ステップ15 -->
+<div class="slide">
+<section data-label="ステップ15" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 3</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ15　賞状を重ねて印刷する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">「02_表彰状_賞名のみ」</div><div class="sep">›</div><div class="chip">プリンター</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:20px; margin-top:24px; margin-bottom:32px; max-width:1250px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順（賞ごとにくり返します）</div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">ステップ4の賞状の束から、その賞の人の紙だけを選びます。→ 重ねる紙が決まります。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">ステップ14の受賞者一覧と、賞名・氏名を1件ずつ見比べます。→ 人違いに気づけます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">選んだ紙を、ステップ3で確認した向きでプリンターにセットします。→ 印刷の準備ができます。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">「02_表彰状_賞名のみ」で、その賞のページだけを印刷します。→ 賞名が入った賞状ができます。</div></div>
+<div class="op"><div class="op-no">5</div><div class="op-text">刷り上がった1枚を確認してから、残りを印刷します。→ 賞ごとに賞状ができます。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>紙を入れる向き・上下・一度にセットする枚数は、プリンターの機種で変わります。会場のプリンターに合わせて確認してください。</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">23 / 27</div>
+
+<!-- 24: ステップ16 -->
+<div class="slide">
+<section data-label="ステップ16" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Chapter 3</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">ステップ16　賞状を確認する</h2>
+  </div>
+  <div class="path-chip"><div class="chip">パソコンは使いません</div></div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:24px; margin-top:24px; margin-bottom:32px; max-width:1180px;">
+      <div style="align-self:flex-start; background:var(--brand); color:#fff; font-size:26px; font-weight:700; padding:8px 36px; border-radius:999px;">操作手順</div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+<div class="op"><div class="op-no">1</div><div class="op-text">賞ごとに刷り上がった賞状を並べます。→ 見比べやすくなります。</div></div>
+<div class="op"><div class="op-no">2</div><div class="op-text">刷り上がった賞状の氏名を確認します。→ 漢字の誤りに気づけます。</div></div>
+<div class="op"><div class="op-no">3</div><div class="op-text">賞名が正しいか確認します。→ 取り違えに気づけます。</div></div>
+<div class="op"><div class="op-no">4</div><div class="op-text">枚数が受賞者一覧と合っているか数えます。→ 過不足が分かります。</div></div>
+      </div>
+<div class="note"><strong class="note-label">注意　</strong>誤りがあれば、その1枚だけ刷り直します。</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">24 / 27</div>
+
+<!-- 25: 終了前チェックリスト -->
+<div class="slide">
+<section data-label="終了前チェックリスト" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Checklist</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">終了前チェックリスト</h2>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:36px; align-content:center;">
+<div style="background:var(--surface); border-radius:14px; padding:26px 32px; display:flex; gap:22px; align-items:center;">
+  <div style="width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; font-size:26px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div>
+  <div style="display:flex; flex-direction:column; gap:4px;"><div style="font-size:var(--type-body); font-weight:700;">全コースの点数を入力した</div><div style="font-size:var(--type-small); color:var(--ink-soft);">「点数入力」に空欄がない</div></div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:26px 32px; display:flex; gap:22px; align-items:center;">
+  <div style="width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; font-size:26px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div>
+  <div style="display:flex; flex-direction:column; gap:4px;"><div style="font-size:var(--type-body); font-weight:700;">全コースの確定賞を入れた</div><div style="font-size:var(--type-small); color:var(--ink-soft);">「確定賞 未入力◯件」が0件</div></div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:26px 32px; display:flex; gap:22px; align-items:center;">
+  <div style="width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; font-size:26px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div>
+  <div style="display:flex; flex-direction:column; gap:4px;"><div style="font-size:var(--type-body); font-weight:700;">【当日①②③】をすべて押した</div><div style="font-size:var(--type-small); color:var(--ink-soft);">読み上げ用の紙と一覧がある</div></div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:26px 32px; display:flex; gap:22px; align-items:center;">
+  <div style="width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; font-size:26px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div>
+  <div style="display:flex; flex-direction:column; gap:4px;"><div style="font-size:var(--type-body); font-weight:700;">賞状の氏名・賞名を確認した</div><div style="font-size:var(--type-small); color:var(--ink-soft);">漢字の誤りがない</div></div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:26px 32px; display:flex; gap:22px; align-items:center;">
+  <div style="width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; font-size:26px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div>
+  <div style="display:flex; flex-direction:column; gap:4px;"><div style="font-size:var(--type-body); font-weight:700;">賞状を受賞者の人数分刷った</div><div style="font-size:var(--type-small); color:var(--ink-soft);">枚数を数えた</div></div>
+</div>
+<div style="background:var(--surface); border-radius:14px; padding:26px 32px; display:flex; gap:22px; align-items:center;">
+  <div style="width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; font-size:26px; font-weight:700; display:grid; place-items:center; flex-shrink:0;">✓</div>
+  <div style="display:flex; flex-direction:column; gap:4px;"><div style="font-size:var(--type-body); font-weight:700;">採点用紙を回収・保管した</div><div style="font-size:var(--type-small); color:var(--ink-soft);">コースごとにまとめてある</div></div>
+</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">25 / 27</div>
+
+<!-- 26: トラブルシューティング -->
+<div class="slide">
+<section data-label="トラブル対応" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">FAQ</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">困ったときの対処</h2>
+    <p style="margin:0; font-size:var(--type-small); color:var(--ink-soft); line-height:1.6;">よくある困りごとと、その直し方です。</p>
+  </div>
+  <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; align-content:center; gap:20px 24px; margin-top:22px; margin-bottom:20px;">
+<div style="display:flex; flex-direction:column; gap:10px;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">メニューに「会場審査」が出ない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:8px;">
+<div style="font-size:22px; line-height:1.5;">①　キーボードの<strong>F5</strong>を押します。→ 画面が読み込み直されます。</div>
+<div style="font-size:22px; line-height:1.5;">②　30秒ほど待ちます。→ もう一度上のメニューを見ます。</div>
+<div style="font-size:22px; line-height:1.5;">③　それでも出ない場合は、いったんファイルを閉じて開き直します。</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:10px;">
+  <div style="background:var(--yellow-soft); color:var(--yellow-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">参加者の一覧が空になっている</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:8px;">
+<div style="font-size:22px; line-height:1.5;">①　キーボードの<strong>F5</strong>を押します。→ 画面が読み込み直されます。</div>
+<div style="font-size:22px; line-height:1.5;">②　開いているファイルがそのコースか確認します。</div>
+<div style="font-size:22px; line-height:1.5;">③　それでも空のままなら、いったんファイルを閉じて開き直します。</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:10px;">
+  <div style="background:var(--green-soft); color:var(--green-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">メニューを押しても反応がない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:8px;">
+<div style="font-size:22px; line-height:1.5;">①　確認の窓が裏に隠れていないか見ます。</div>
+<div style="font-size:22px; line-height:1.5;">②　1〜2分待ちます。→ 処理には時間がかかります。</div>
+<div style="font-size:22px; line-height:1.5;">③　変わらなければ<strong>F5</strong>で読み込み直し、もう一度押します。</div>
+  </div>
+</div>
+<div style="display:flex; flex-direction:column; gap:10px;">
+  <div style="background:var(--brand-soft); color:var(--brand-deep); border-radius:12px; padding:8px 28px; font-size:24px; font-weight:700;">合計や順位が変わらない</div>
+  <div style="background:var(--surface); border-radius:12px; padding:14px 32px; display:flex; flex-direction:column; gap:8px;">
+<div style="font-size:22px; line-height:1.5;">①　点数が半角数字か確認します。全角だと計算されません。</div>
+<div style="font-size:22px; line-height:1.5;">②　合計・平均・順位のマスは自動で計算されます。手で消さないようにします。</div>
+<div style="font-size:22px; line-height:1.5;">③　それでも直らない場合は、いったんファイルを閉じて開き直します。</div>
+  </div>
+</div>
+  </div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">26 / 27</div>
+
+<!-- 27: 早見表 -->
+<div class="slide">
+<section data-label="早見表" style="box-sizing:border-box; background:var(--bg); color:var(--ink); font-family:var(--font-sans); padding:var(--pad-top) var(--pad-x) var(--pad-bottom); display:flex; flex-direction:column;">
+<div style="display:flex; align-items:center; gap:20px;">
+  <div style="font-size:26px; font-weight:700; color:var(--brand); letter-spacing:0.1em;">Quick View</div>
+  <div style="width:64px; height:3px; background:var(--brand);"></div>
+</div>
+  <div style="display:flex; align-items:center; gap:36px; margin-top:18px;">
+    <h2 style="margin:0; background:var(--brand); color:#fff; font-size:var(--type-h2); font-weight:900; padding:8px 48px; border-radius:999px; white-space:nowrap;">当日に押す順番の早見表</h2>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:14px; margin-top:30px; justify-content:center;">
+<div style="display:flex; align-items:center; gap:20px; background:var(--surface); border-radius:12px; padding:18px 28px;"><div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; display:grid; place-items:center; flex-shrink:0;">10</div><div style="font-size:24px;">「順位順」タブの、いちばん右「確定賞」に賞を入れる</div></div>
+<div style="display:flex; align-items:center; gap:20px; background:var(--surface); border-radius:12px; padding:18px 28px;"><div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; display:grid; place-items:center; flex-shrink:0;">12</div><div style="font-size:24px;">「賞状｜【当日①】表彰状データを更新」を押す（「OK」）</div></div>
+<div style="display:flex; align-items:center; gap:20px; background:var(--surface); border-radius:12px; padding:18px 28px;"><div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; display:grid; place-items:center; flex-shrink:0;">13</div><div style="font-size:24px;">「受賞発表｜【当日②】読み上げ用の紙を作成」を押す（「いいえ」）</div></div>
+<div style="display:flex; align-items:center; gap:20px; background:var(--surface); border-radius:12px; padding:18px 28px;"><div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; display:grid; place-items:center; flex-shrink:0;">14</div><div style="font-size:24px;">「受賞発表｜【当日③】受賞者一覧を作成」を押す（「いいえ」）</div></div>
+<div style="display:flex; align-items:center; gap:20px; background:var(--surface); border-radius:12px; padding:18px 28px;"><div style="width:44px; height:44px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; display:grid; place-items:center; flex-shrink:0;">15</div><div style="font-size:24px;">賞状に賞名の紙を重ねて印刷する</div></div>
+  </div>
+<div class="note"><strong class="note-label">注意　</strong>①のあとに②③で確認の窓が出たら、いつも「いいえ」を押します。</div>
+<div class="footer"><div class="footer-l">ミューズ音楽コンクール運営事務局</div><div class="footer-r">当日の採点・賞状作成 手順書</div></div>
+</section>
+</div>
+<div class="slide-no">27 / 27</div>
+
+</div>
+<script>
+  function fitSlides() {
+    document.querySelectorAll('.slide').forEach(function (wrap) {
+      var scale = wrap.clientWidth / 1920;
+      wrap.style.height = (1080 * scale) + 'px';
+      wrap.firstElementChild.style.transform = 'scale(' + scale + ')';
+    });
+  }
+  window.addEventListener('resize', fitSlides);
+  document.addEventListener('DOMContentLoaded', fitSlides);
+  fitSlides();
+</script>
+</body>
+</html>

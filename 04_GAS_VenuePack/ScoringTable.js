@@ -26,7 +26,32 @@ var ST_STYLE_ = {
   ROW_ODD:         '#FFFFFF',
   BORDER_COLOR:    '#CCCCCC',
   TITLE_FONT_SIZE: 12,
+  // 順位順シート「賞」「確定賞」列の主従を見た目で区別するための色
+  AWARD_REF_BG:       '#EEEEEE', // D列（紙面用・参照）: 薄いグレー = 入力欄ではない
+  FINAL_AWARD_EMPTY_BG: '#F4CCCC', // 確定賞が未入力の行: 薄い赤 = 選び忘れ警告
 };
+
+/**
+ * 確定賞列を賞ごとに色分けするための色マップ。
+ *
+ * 賞名マスタの実データは「賞」が付かない表記（金・銀・銅・奨励・敢闘）で、
+ * プルダウンにもその表記のまま入る。判定は前方一致（whenTextStartsWith）にして
+ * 「金」でも「金賞」でもどちらでも拾えるようにする。
+ *
+ * 配列の並び順 = 条件付き書式ルールの優先順位。前方一致は短い賞名ほど他の賞名と
+ * 誤って被る可能性があるため、念のため長い賞名から先に評価されるよう並べる
+ * （今の賞名同士は互いに前方一致で衝突しないが、将来賞名が増えたときの事故防止）。
+ *
+ * @private
+ */
+var ST_AWARD_COLORS_ = [
+  { prefix: '該当なし', bg: '#EAD1DC' }, // 薄い紫
+  { prefix: '奨励',     bg: '#CFE2F3' }, // 薄い青
+  { prefix: '敢闘',     bg: '#D9EAD3' }, // 薄い緑
+  { prefix: '金',       bg: '#FFF2CC' }, // 薄い金
+  { prefix: '銀',       bg: '#EFEFEF' }, // 薄いグレー
+  { prefix: '銅',       bg: '#F9CB9C' }, // 薄いオレンジ寄りの茶
+];
 
 // ===========================================================================
 // メイン関数
@@ -297,14 +322,33 @@ function buildFuriganaMap_() {
  * @private
  */
 function buildAwardText_() {
+  var names = getAwardNames_();
+  if (names.length === 0) return '';
+  return names.join('　　');
+}
+
+/**
+ * 運営DBの賞名マスタA列から賞名の配列を取得する。
+ *
+ * 賞名マスタの構造:
+ *   A1 = "賞名"（ヘッダー、スキップ）
+ *   A2 = "金"
+ *   A3 = "銀" ...
+ *
+ * buildAwardText_() の紙用テキストとは別に、「確定賞」プルダウンの
+ * 選択肢リストとして使う。
+ *
+ * @returns {string[]} 賞名の配列（例: ["金", "銀", "銅", "奨励", "敢闘"]）
+ * @private
+ */
+function getAwardNames_() {
   var data = getDbData(CONFIG.DB_SHEET_NAMES.AWARD_NAMES);
   var names = [];
   for (var i = 1; i < data.length; i++) {
     var val = String(data[i][0] || '').trim();
     if (val) names.push(val);
   }
-  if (names.length === 0) return '';
-  return names.join('　　');
+  return names;
 }
 
 // ===========================================================================
@@ -542,7 +586,7 @@ function setupPerformanceOrderSheet_(ss, titleText, members, judgeNames, awardTe
   // 列幅
   sheet.setColumnWidth(COL_NUMBER, 60);
   sheet.setColumnWidth(COL_NAME, 140);
-  sheet.setColumnWidth(COL_AWARD, 200);
+  sheet.setColumnWidth(COL_AWARD, 230);
   for (var jk = 0; jk < numJudges; jk++) {
     sheet.setColumnWidth(COL_JUDGE_START + jk, 100);
   }
@@ -552,6 +596,13 @@ function setupPerformanceOrderSheet_(ss, titleText, members, judgeNames, awardTe
   // 共通書式
   applyCommonFormatting_(sheet, TITLE_ROW, HEADER_ROW, DATA_START, numMembers, TOTAL_COLS);
   sheet.setFrozenRows(HEADER_ROW);
+
+  // 賞列: 左右・上下中央揃え
+  if (numMembers > 0) {
+    sheet.getRange(DATA_START, COL_AWARD, numMembers, 1)
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle');
+  }
 }
 
 // ===========================================================================
@@ -562,9 +613,20 @@ function setupPerformanceOrderSheet_(ss, titleText, members, judgeNames, awardTe
  * 「順位順」シートをセットアップする。
  *
  * 列構成:
- *   A: 順位 / B: 番号 / C: 名前 / D: 賞 / E〜: 審査員名 / 平均 / 合計
+ *   A: 順位 / B: 番号 / C: 名前 / D: 賞 / E〜: 審査員名 / 平均 / 合計 / 確定賞
  *
  * 合計点数の高い順に自動ソートされる（INDEX+SORT パターン）。
+ *
+ * D列「賞（紙面用・参照）」は紙に刷って審査員が丸をつけるための一覧テキスト（従来どおり）。
+ * 末尾の「確定賞」列は運営が結果を確定させるためのプルダウン（賞名マスタ + 空欄）で、
+ * こちらが本当の入力欄。D列との主従が見た目で逆に見えないよう、D列は薄いグレー、
+ * 確定賞列は薄い緑の背景にして区別する。既存の列位置に影響しないよう、挿入ではなく末尾に追加する。
+ *
+ * UI/UX対応（つばきレビュー差し戻し分）:
+ *   - 確定賞が空欄の行は条件付き書式で薄い赤にして選び忘れに気づけるようにする
+ *   - タイトル行の右側に「確定賞 未入力◯件」をCOUNTBLANK数式で表示する
+ *   - 列固定は不可（タイトル行が全列マージのため）。
+ *     審査員が多い部門でも右端の確定賞列までの視線移動を減らす
  *
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss スプレッドシート
  * @param {string} titleText タイトルテキスト
@@ -593,7 +655,8 @@ function setupRankOrderSheet_(ss, titleText, members, judgeNames, awardText, cre
   var COL_JUDGE_END   = COL_JUDGE_START + numJudges - 1;
   var COL_AVERAGE     = COL_JUDGE_END + 1;
   var COL_TOTAL       = COL_AVERAGE + 1;
-  var TOTAL_COLS      = COL_TOTAL;
+  var COL_FINAL_AWARD = COL_TOTAL + 1; // 確定賞（プルダウン）。既存列は動かさず末尾に追加
+  var TOTAL_COLS      = COL_FINAL_AWARD;
 
   var TITLE_ROW  = 1;
   var HEADER_ROW = 2;
@@ -614,11 +677,13 @@ function setupRankOrderSheet_(ss, titleText, members, judgeNames, awardText, cre
   sheet.getRange(TITLE_ROW, 1).setValue(titleText);
 
   // ヘッダー行
-  var headers = ['順位', '番号', '名前', '賞'];
+  // D列は紙に刷って審査員が丸をつける一覧（参照用）で、確定賞（末尾列）が
+  // 本当の入力欄。見た目の主従が逆転しないよう、ヘッダー名で区別を明示する
+  var headers = ['順位', '番号', '名前', '賞（紙面用・参照）'];
   for (var j = 0; j < numJudges; j++) {
     headers.push(judgeNames[j]);
   }
-  headers.push('平均', '合計');
+  headers.push('平均', '合計', '確定賞');
   sheet.getRange(HEADER_ROW, 1, 1, TOTAL_COLS).setValues([headers]);
 
   // データ行（INDEX+SORT数式）
@@ -652,6 +717,9 @@ function setupRankOrderSheet_(ss, titleText, members, judgeNames, awardText, cre
       // 合計
       dataRow[COL_TOTAL - 1] = '=IFERROR(INDEX(SORT(' + srcRange + ',' + srcAverageCol + ',FALSE),' + rowIdx + ',' + srcTotalCol + '),"")';
 
+      // 確定賞: 初期値は空欄（未確定）。運営がプルダウンで選択する
+      dataRow[COL_FINAL_AWARD - 1] = '';
+
       dataRows.push(dataRow);
     }
 
@@ -663,22 +731,95 @@ function setupRankOrderSheet_(ss, titleText, members, judgeNames, awardText, cre
     }
     sheet.getRange(DATA_START, COL_AVERAGE, numMembers, 1).setNumberFormat('0.00');
     sheet.getRange(DATA_START, COL_TOTAL, numMembers, 1).setNumberFormat('0');
+
+    // 確定賞列: プルダウン（賞名マスタ + 空欄）。手打ちによる表記ゆれ事故を防ぐため
+    // 「リストの値のみ許可」にする
+    var awardNames = getAwardNames_();
+    // 空欄（未受賞・未確定）を残しつつ、賞名の後ろに「該当なし」を追加する。
+    // 「該当なし」を選べば、未入力（空欄=薄い赤）と区別して「受賞なしで確認済み」を表せる
+    var pulldownValues = [''].concat(awardNames).concat(['該当なし']);
+    var awardRule = SpreadsheetApp.newDataValidation()
+      .requireValueInList(pulldownValues, true)
+      .setAllowInvalid(false)
+      .build();
+    sheet.getRange(DATA_START, COL_FINAL_AWARD, numMembers, 1).setDataValidation(awardRule);
   }
 
   // 列幅
   sheet.setColumnWidth(COL_RANK, 55);
   sheet.setColumnWidth(COL_NUMBER, 60);
   sheet.setColumnWidth(COL_NAME, 140);
-  sheet.setColumnWidth(COL_AWARD, 200);
+  sheet.setColumnWidth(COL_AWARD, 230);
   for (var jk = 0; jk < numJudges; jk++) {
     sheet.setColumnWidth(COL_JUDGE_START + jk, 100);
   }
   sheet.setColumnWidth(COL_AVERAGE, 70);
   sheet.setColumnWidth(COL_TOTAL, 80);
+  sheet.setColumnWidth(COL_FINAL_AWARD, 130); // 「敢闘賞」等3文字が見切れない幅を確保
 
   // 共通書式
   applyCommonFormatting_(sheet, TITLE_ROW, HEADER_ROW, DATA_START, numMembers, TOTAL_COLS);
   sheet.setFrozenRows(HEADER_ROW);
+  // 【列固定は入れられない】A〜D列を setFrozenColumns() で固定したかったが、
+  // タイトル行を applyCommonFormatting_() が全列マージしているため
+  // 「結合されたセルの一部だけを含む列を固定することはできません」で失敗する。
+  // タイトル行のマージを解くと他シートと見た目が揃わなくなるため、列固定は見送る。
+
+  if (numMembers > 0) {
+    // 賞列（D列・参照用）: 左右・上下中央揃え + 薄いグレー背景。
+    // 「ここは参照するだけで入力欄ではない」と見た目で分かるようにする
+    sheet.getRange(DATA_START, COL_AWARD, numMembers, 1)
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle')
+      .setBackground(ST_STYLE_.AWARD_REF_BG);
+    sheet.getRange(HEADER_ROW, COL_AWARD, 1, 1).setBackground(ST_STYLE_.HEADER_BG);
+
+    // 確定賞列（末尾・本当の入力欄）: 左右・上下中央揃えのみ。
+    // ベタ塗りの背景色は敷かない（賞ごとの色分けと衝突するため）。
+    // 「ここに入力する」という視覚的な合図は、未選択時の薄い赤（条件付き書式）が兼ねる
+    sheet.getRange(DATA_START, COL_FINAL_AWARD, numMembers, 1)
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle');
+    sheet.getRange(HEADER_ROW, COL_FINAL_AWARD, 1, 1).setBackground(ST_STYLE_.HEADER_BG);
+
+    // 確定賞列の条件付き書式:
+    //   1. 空欄 → 薄い赤（選び忘れ防止）
+    //   2. 賞ごとの色分け（前方一致。ST_AWARD_COLORS_ の並び順 = 優先順位）
+    // ルールは配列の先頭にあるものほど優先される（Google Sheetsの仕様）ため、
+    // 空欄チェックを先頭に置く
+    var finalAwardRange = sheet.getRange(DATA_START, COL_FINAL_AWARD, numMembers, 1);
+    var awardCfRules = [];
+    awardCfRules.push(
+      SpreadsheetApp.newConditionalFormatRule()
+        .whenCellEmpty()
+        .setBackground(ST_STYLE_.FINAL_AWARD_EMPTY_BG)
+        .setRanges([finalAwardRange])
+        .build()
+    );
+    for (var ac = 0; ac < ST_AWARD_COLORS_.length; ac++) {
+      var colorDef = ST_AWARD_COLORS_[ac];
+      awardCfRules.push(
+        SpreadsheetApp.newConditionalFormatRule()
+          .whenTextStartsWith(colorDef.prefix)
+          .setBackground(colorDef.bg)
+          .setRanges([finalAwardRange])
+          .build()
+      );
+    }
+    sheet.setConditionalFormatRules(awardCfRules);
+
+    // タイトル行の右側（合計より右かつ確定賞列よりさらに右）に未入力件数を表示。
+    // 全員分埋まれば0件になるので、それを見れば入力漏れがないか確認できる
+    var finalAwardLetter = stColToLetter_(COL_FINAL_AWARD);
+    var uninputLabelCol = COL_FINAL_AWARD + 2;
+    var uninputFormula = '="確定賞 未入力"&COUNTBLANK(' +
+      finalAwardLetter + DATA_START + ':' + finalAwardLetter + DATA_END + ')&"件"';
+    sheet.getRange(TITLE_ROW, uninputLabelCol).setValue(uninputFormula);
+    sheet.getRange(TITLE_ROW, uninputLabelCol)
+      .setFontWeight('bold')
+      .setFontColor('#CC0000');
+    sheet.setColumnWidth(uninputLabelCol, 160);
+  }
 }
 
 // ===========================================================================

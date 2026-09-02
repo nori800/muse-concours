@@ -10,6 +10,11 @@
  *   01_参加者一覧から全参加者を取得し、TEMPLATE_表彰状（Google Docs）を
  *   コピーして差し込み、1ファイルに全参加者分の賞状を生成する。
  *
+ * 機能3: generateCertificateDocsInPerformanceOrder_()
+ *   01_参加者一覧から全参加者を取得し、03_タイムテーブルの演奏順で並べ替えて
+ *   19_表彰状_賞名なし（賞名だけ空欄のテンプレート）に差し込む。
+ *   事前印刷用（当日、賞が決まったら賞名だけ差し込む運用の前段）。
+ *
  * 依存:
  *   - Config.js: CONFIG.SHEET_NAMES, CONFIG.AWARD_OPTIONS, CONFIG.TEMPLATE_NAMES
  *   - ScoringSheets.js: getParticipantsFromTimetable_() （演奏順→受付番号ルックアップ用）
@@ -175,11 +180,44 @@ function buildOrderLookup_() {
 }
 
 /**
+ * 賞名マスタの表記（例: "金"）と CONFIG.AWARD_OPTIONS の正式表記
+ * （例: "金賞"）のズレを吸収する。
+ *
+ * 運営DBの賞名マスタは「賞」を付けない運用（金・銀・銅・奨励・敢闘）だが、
+ * CONFIG.AWARD_OPTIONS と 06_表彰状データ・読み上げ紙は「賞」付きの正式表記
+ * （金賞・銀賞・銅賞・奨励賞・敢闘賞）を前提にしている。ここで表記を統一しないと
+ * 完全一致判定に外れて該当者が警告なしに脱落するため、判定・書き込みの両方で
+ * 必ずこの関数を通す。
+ *
+ * - 前後の空白（半角・全角）を除去する
+ * - 「該当なし」はそのまま返す（賞を付けない特別値のため）
+ * - 末尾が「賞」で終わっていなければ「賞」を補う（「金」→「金賞」、「金賞」→「金賞」）
+ *
+ * @param {*} raw 賞名マスタ・確定賞列・D列などから読んだ生の値
+ * @returns {string} 正規化後の賞名（空文字なら未入力）
+ * @private
+ */
+function normalizeAwardName_(raw) {
+  var s = String(raw || '').replace(/^[\s\u3000]+|[\s\u3000]+$/g, '');
+  if (!s) return '';
+  if (s === '該当なし') return s;
+  if (s.charAt(s.length - 1) !== '賞') {
+    s = s + '賞';
+  }
+  return s;
+}
+
+/**
  * 順位順シートから有効な賞が入力された行を抽出する。
  *
  * 順位順シートの列構造:
- *   A=順位, B=番号(演奏順), C=名前, D=賞, E〜=審査員..., 平均, 合計
+ *   A=順位, B=番号(演奏順), C=名前, D=賞（紙用の一覧テキスト）,
+ *   E〜=審査員..., 平均, 合計, 確定賞（プルダウン、末尾追加）
  *   データ開始行: 3（1行目=タイトル、2行目=ヘッダー）
+ *
+ * 賞の読み取りは「確定賞」列をヘッダー名で探して優先的に使う。
+ * 終了済み会場で既に生成された採点ファイルには「確定賞」列が無いため、
+ * 見つからない場合は従来どおりD列（賞）にフォールバックする。
  *
  * @param {GoogleAppsScript.Spreadsheet.Sheet} rankSheet
  * @param {{division: string, course: string}} entry ファイルメタデータ
@@ -191,16 +229,34 @@ function buildOrderLookup_() {
  * @private
  */
 function extractAwardRows_(rankSheet, entry, validAwards, orderToReceptionNo, venueName, eventDate) {
-  var DATA_START = 3;
+  var DATA_START  = 3;
+  var HEADER_ROW  = 2;
+  var COL_AWARD_D = 4; // D列（賞）: 従来のフォールバック先
   var lastRow = rankSheet.getLastRow();
+  var lastCol = rankSheet.getLastColumn();
   Logger.log('extractAwardRows_: ファイル=' + entry.name + ', lastRow=' + lastRow);
   if (lastRow < DATA_START) {
     Logger.log('extractAwardRows_: データ行なし（lastRow < DATA_START）');
     return [];
   }
 
+  // 「確定賞」列をヘッダー名で探す。見つからなければD列（賞）にフォールバック
+  var finalAwardCol = 0;
+  if (lastCol >= 1) {
+    var headerRow = rankSheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0];
+    for (var h = 0; h < headerRow.length; h++) {
+      if (String(headerRow[h] || '').trim() === '確定賞') {
+        finalAwardCol = h + 1; // 1-based
+        break;
+      }
+    }
+  }
+  var awardCol = finalAwardCol || COL_AWARD_D;
+  Logger.log('extractAwardRows_: 賞の参照列=' + awardCol + (finalAwardCol ? '（確定賞列）' : '（D列フォールバック）'));
+
   var numRows = lastRow - DATA_START + 1;
-  var data = rankSheet.getRange(DATA_START, 1, numRows, 4).getValues();
+  var readCols = Math.max(3, awardCol); // A〜C（順位・番号・名前）は必須、賞列まで含めて読む
+  var data = rankSheet.getRange(DATA_START, 1, numRows, readCols).getValues();
   var results = [];
 
   Logger.log('extractAwardRows_: 読み取り行数=' + numRows);
@@ -209,7 +265,7 @@ function extractAwardRows_(rankSheet, entry, validAwards, orderToReceptionNo, ve
     var rank  = data[i][0];
     var order = String(data[i][1] || '').trim();
     var name  = String(data[i][2] || '').trim();
-    var award = String(data[i][3] || '').trim();
+    var award = normalizeAwardName_(data[i][awardCol - 1]);
 
     Logger.log('extractAwardRows_: row=' + i + ', rank=' + rank + ', order=' + order + ', name=' + name + ', award=[' + award + ']');
 
@@ -404,6 +460,230 @@ function generateCertificateDocsInternal_() {
     fileName: fileName,
     fileUrl: newFile.getUrl(),
     participantCount: targetParticipants.length,
+  };
+}
+
+/**
+ * 全角数字を半角数字に変換する。
+ *
+ * 演奏順は通常GASが1から自動採番するため半角のはずだが、
+ * 当日スタッフが手で並べ替えて打ち直す可能性があるための保険。
+ *
+ * @param {string} s
+ * @returns {string}
+ * @private
+ */
+function normalizeFullWidthDigits_(s) {
+  return String(s || '').replace(/[０-９]/g, function(ch) {
+    return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+  });
+}
+
+/**
+ * 03_タイムテーブルから「受付番号→演奏順」の逆引きルックアップを構築する。
+ *
+ * buildOrderLookup_()（演奏順→受付番号）とは逆方向。
+ * 演奏順ソートのために使う。
+ *
+ * 【前提】受付番号がユニークであること。同じ受付番号が複数行にあると
+ * 後勝ちで上書きされ、先の行の演奏順が失われる。
+ *
+ * @returns {Object.<string, string>} { "MUSE-2026-000039": "1", ... }
+ * @private
+ */
+function buildReceptionNoToOrderLookup_() {
+  var participants = getParticipantsFromTimetable_();
+  var lookup = {};
+
+  for (var i = 0; i < participants.length; i++) {
+    var p = participants[i];
+    if (p.receptionNo && p.order) {
+      lookup[p.receptionNo] = p.order;
+    }
+  }
+
+  return lookup;
+}
+
+/**
+ * 01_参加者一覧の全参加者について、演奏順・賞名なしの賞状ファイル（Google Docs）を生成する。
+ *
+ * 事前印刷用: 賞名だけを空欄にした賞状を演奏順に並べて生成する。
+ * 当日、受賞が決まったら紙に賞名だけを手書き（または別途差し込み）する運用。
+ *
+ * 処理フロー:
+ *   1. 00_設定から会場名・開催日・テンプレートフォルダIDを取得
+ *   2. 01_参加者一覧から全参加者を取得し、動画審査を除外
+ *   3. 03_タイムテーブルから受付番号→演奏順の逆引きを作り、演奏順でソート
+ *      （演奏順が引けない参加者は落とさず末尾にまとめる）
+ *   4. 19_表彰状_賞名なし をコピーして差し込み（賞名は空のまま）
+ *   5. 会場フォルダに保存
+ *
+ * @returns {{fileName: string, fileUrl: string, participantCount: number,
+ *            unmatchedParticipants: Array.<{name: string, receptionNo: string}>}}
+ */
+function generateCertificateDocsInPerformanceOrder_() {
+  var settings = getSettings();
+  var venueName = settings['会場名'];
+  var eventDate = settings['開催日'];
+  var templateFolderId = settings['03_審査テンプレートフォルダID'];
+
+  if (!venueName) {
+    throw new Error(
+      '会場名が設定されていません。\n' +
+      '00_設定シートのB2セルに会場名を入力してください。'
+    );
+  }
+
+  if (!templateFolderId) {
+    throw new Error(
+      'テンプレートフォルダIDが設定されていません。\n' +
+      '00_設定シートに「03_審査テンプレートフォルダID」行を追加し、\n' +
+      '02_テンプレフォルダのフォルダIDを入力してください。'
+    );
+  }
+
+  // テンプレートファイル（Google Docs）を取得
+  var templateFile = findTemplateFile_(
+    templateFolderId, CONFIG.TEMPLATE_NAMES.CERTIFICATE_NO_AWARD
+  );
+
+  // 大会データを取得
+  var competitionData = getCompetitionData_();
+
+  // 参加者一覧を取得
+  var result = getParticipants();
+  var participants = result.participants;
+
+  if (participants.length === 0) {
+    throw new Error(
+      '01_参加者一覧にデータがありません。\n' +
+      'IMPORTRANGEの許可とデータの存在を確認してください。'
+    );
+  }
+
+  // 動画審査を除外
+  var targetParticipants = [];
+  for (var i = 0; i < participants.length; i++) {
+    if (participants[i].division !== '動画審査') {
+      targetParticipants.push(participants[i]);
+    }
+  }
+
+  if (targetParticipants.length === 0) {
+    throw new Error('対象となる参加者がいません（動画審査のみ）。');
+  }
+
+  // 受付番号→演奏順の逆引きを構築
+  var receptionNoToOrder = buildReceptionNoToOrderLookup_();
+
+  // 演奏順が引けた参加者と引けなかった参加者に分ける
+  var matched = [];
+  var unmatched = [];
+  for (var m = 0; m < targetParticipants.length; m++) {
+    var participant = targetParticipants[m];
+    var order = receptionNoToOrder[participant.receptionNo];
+    if (order) {
+      matched.push({ participant: participant, order: order });
+    } else {
+      unmatched.push(participant);
+    }
+  }
+
+  // 演奏順の昇順でソート（演奏順は文字列で入っているため数値として比較。
+  // 全角数字が混じっていても比較できるよう半角に正規化してから変換する）
+  matched.sort(function(a, b) {
+    return Number(normalizeFullWidthDigits_(a.order)) - Number(normalizeFullWidthDigits_(b.order));
+  });
+
+  // 演奏順が引けなかった参加者は末尾にまとめる（落とさない）
+  var orderedParticipants = matched.map(function(m) { return m.participant; });
+  for (var u = 0; u < unmatched.length; u++) {
+    orderedParticipants.push(unmatched[u]);
+  }
+
+  // 演奏順が引けなかった参加者をログに記録（当日「1人足りない」を防ぐため）
+  var unmatchedParticipants = unmatched.map(function(p) {
+    return { name: p.name, receptionNo: p.receptionNo };
+  });
+  if (unmatchedParticipants.length > 0) {
+    var unmatchedList = unmatchedParticipants.map(function(p) {
+      return p.receptionNo + ' ' + p.name;
+    }).join(', ');
+    Logger.log(
+      '演奏順が引けなかった参加者（末尾に配置）: ' + unmatchedList + '\n' +
+      '03_タイムテーブルに該当する演奏順の記載がないか確認してください。'
+    );
+  }
+
+  // 会場フォルダを取得
+  var venueFolder = getOrCreateVenueFolder_(venueName);
+
+  // ファイル名
+  var fileName = CONFIG.FILE_PREFIX.AWARD + '_' + venueName + '_賞状_演奏順_賞名なし';
+
+  // 既存ファイルを削除
+  deleteExistingFile_(venueFolder, fileName);
+
+  // テンプレートを開いて本文要素を取得（コピー元として使用）
+  var templateDoc = DocumentApp.openById(templateFile.getId());
+  var templateBody = templateDoc.getBody();
+
+  // テンプレートをコピーして出力ファイルを作成
+  var newFile = templateFile.makeCopy(fileName, venueFolder);
+  var outputDoc = DocumentApp.openById(newFile.getId());
+  var outputBody = outputDoc.getBody();
+
+  // 差し込みデータの準備
+  var formattedDate = formatCertificateDate_(eventDate);
+
+  // 1人目の差し込み（賞名は渡さない＝空欄のまま）
+  showProgress('賞状生成中（演奏順・賞名なし）… (1/' + orderedParticipants.length + ')');
+  replaceCertificatePlaceholders_(outputBody, {
+    name: orderedParticipants[0].name,
+    division: orderedParticipants[0].division,
+    category: orderedParticipants[0].category,
+    course: orderedParticipants[0].course,
+    competitionNumber: competitionData.number,
+    eventDate: formattedDate,
+  });
+
+  // 2人目以降を追加
+  for (var p = 1; p < orderedParticipants.length; p++) {
+    showProgress('賞状生成中（演奏順・賞名なし）… (' + (p + 1) + '/' + orderedParticipants.length + ')');
+
+    var target = orderedParticipants[p];
+
+    // 改ページを追加
+    outputBody.appendPageBreak();
+
+    // テンプレートの全要素をコピーして追加
+    copyBodyElements_(templateBody, outputBody);
+
+    // 追加した部分の差し込みフィールドを置換（賞名は渡さない＝空欄のまま）
+    replaceCertificatePlaceholders_(outputBody, {
+      name: target.name,
+      division: target.division,
+      category: target.category,
+      course: target.course,
+      competitionNumber: competitionData.number,
+      eventDate: formattedDate,
+    });
+  }
+
+  // ドキュメントを保存
+  outputDoc.saveAndClose();
+
+  Logger.log(
+    '賞状ファイル生成完了（演奏順・賞名なし）: ' + fileName +
+    ' (' + orderedParticipants.length + '名, 演奏順不明=' + unmatchedParticipants.length + '名)'
+  );
+
+  return {
+    fileName: fileName,
+    fileUrl: newFile.getUrl(),
+    participantCount: orderedParticipants.length,
+    unmatchedParticipants: unmatchedParticipants,
   };
 }
 
